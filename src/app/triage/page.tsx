@@ -562,7 +562,7 @@ export default function TriagePage() {
                   <button
                     type="button"
                     onClick={requestGps}
-                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-300/80 bg-slate-100/90 px-3 text-xs font-semibold text-slate-800 transition-all duration-150 hover:bg-slate-200/80 active:scale-[0.985] dark:border-white/[0.08] dark:bg-[#141418] dark:text-zinc-200 dark:hover:border-white/[0.16] dark:hover:bg-[#1B1B21]"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-300/80 bg-slate-100/90 px-3 text-xs font-semibold text-slate-800 transition-all duration-150 hover:bg-slate-200/80 active:scale-[0.98] dark:border-white/[0.08] dark:bg-[#141418] dark:text-zinc-200 dark:hover:border-white/[0.16] dark:hover:bg-[#1B1B21]"
                   >
                     <Crosshair className="h-3.5 w-3.5" strokeWidth={1.75} />
                     {strings.refreshGps}
@@ -576,7 +576,7 @@ export default function TriagePage() {
                       setGpsSource("NH16_PIN");
                       setGpsError(null);
                     }}
-                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-300/80 bg-slate-100/90 px-3 text-xs font-semibold text-slate-800 transition-all duration-150 hover:bg-slate-200/80 active:scale-[0.985] dark:border-white/[0.08] dark:bg-[#141418] dark:text-zinc-200 dark:hover:border-white/[0.16] dark:hover:bg-[#1B1B21]"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-300/80 bg-slate-100/90 px-3 text-xs font-semibold text-slate-800 transition-all duration-150 hover:bg-slate-200/80 active:scale-[0.98] dark:border-white/[0.08] dark:bg-[#141418] dark:text-zinc-200 dark:hover:border-white/[0.16] dark:hover:bg-[#1B1B21]"
                   >
                     <MapPin className="h-3.5 w-3.5" strokeWidth={1.75} />
                     NH-16 Pin
@@ -647,7 +647,7 @@ export default function TriagePage() {
               type="button"
               disabled={submitting}
               onClick={handleSubmit}
-              className={`flex min-h-[56px] w-full touch-manipulation items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold tracking-[-0.01em] transition-all duration-150 active:scale-[0.99] disabled:opacity-60 ${
+              className={`flex min-h-[56px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border px-4 text-sm font-semibold tracking-[-0.01em] transition-all duration-150 active:scale-[0.99] disabled:opacity-60 ${
                 isOfflineMode
                   ? "border-amber-300/40 bg-[#D97706] text-[#09090B] hover:bg-[#F59E0B]"
                   : "border-[#DC2626] bg-[#DC2626] text-white hover:bg-[#EF4444]"
