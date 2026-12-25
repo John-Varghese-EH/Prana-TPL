@@ -12,7 +12,6 @@ import {
   Unlock,
 } from "lucide-react";
 import { TactileSwitch } from "@/components/controls/TactileSwitch";
-import { buildTraiDltAlert } from "@/lib/telecom/dltTemplate";
 import type {
   RoutingEnvironment,
   SurvivalRoutingResult,
@@ -26,6 +25,12 @@ interface RouteInspectorProps {
   dispatching: boolean;
   dispatchedHospitalName?: string;
 }
+
+const PROFILE_SHORT_LABELS: Record<string, string> = {
+  HEAD_NEURO: "Head Injury",
+  HEMORRHAGE: "Heavy Bleed",
+  MODERATE: "Moderate",
+};
 
 export function RouteInspector({
   routing,
@@ -51,10 +56,10 @@ export function RouteInspector({
       {/* Header */}
       <div className="flex h-11 shrink-0 items-center justify-between border-b border-[#27272A] px-4">
         <h2 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#FAFAFA]">
-          Survival Router
+          Best Hospital Match
         </h2>
-        <span className="rounded-md border border-[#27272A] bg-[#18181B] px-2 py-0.5 font-mono-data text-[10px] text-[#A1A1AA]">
-          {routing.traumaProfile}
+        <span className="rounded-md border border-[#27272A] bg-[#18181B] px-2 py-0.5 text-[10px] font-medium text-[#D4D4D8]">
+          {PROFILE_SHORT_LABELS[routing.traumaProfile] ?? routing.traumaProfileLabel}
         </span>
       </div>
 
@@ -195,25 +200,12 @@ export function RouteInspector({
             )}
           </div>
           {routing.dispatchMfrTag && (
-            <div className="mt-1.5 inline-flex items-center rounded border border-[#D97706]/40 bg-[#D97706]/15 px-2 py-0.5 font-mono-data text-[9.5px] font-semibold text-[#FCD34D]">
-              TYPE_A_MFR First-Responder Tag (ETA &gt;20m Monsoon)
+            <div className="mt-1.5 inline-flex items-center rounded border border-[#D97706]/40 bg-[#D97706]/15 px-2 py-0.5 text-[10px] font-semibold text-[#FCD34D]">
+              Send Bike First-Responder Ahead (Long Rain ETA)
             </div>
           )}
           <p className="mt-1 text-[11px] leading-snug text-[#71717A]">
             {routing.ambulanceReason}
-          </p>
-          <p className="mt-1.5 font-mono-data text-[9.5px] text-[#52525B]">
-            TRAI DLT -G:{" "}
-            {
-              buildTraiDltAlert({
-                incidentId: "ACTIVE",
-                hospitalShortName: optimal.hospital.shortName,
-                etaMinutes: optimal.effectiveDriveMin,
-                severity: routing.traumaProfile,
-                prep: routing.logisticParams.requiredCapabilities.join("/"),
-                reference: "OD108",
-              }).rendered
-            }
           </p>
         </div>
 

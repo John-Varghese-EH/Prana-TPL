@@ -328,7 +328,8 @@ export default function TriagePage() {
               type="button"
               onClick={toggleVoiceTriage}
               aria-pressed={voiceActive}
-              aria-label="Voice Input - BHASHINI Pipeline Ready"
+              aria-label="Voice Triage (BHASHINI Pipeline Ready)"
+              title="Speak symptoms hands-free (BHASHINI-ready)"
               className={`inline-flex min-h-[48px] items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-colors ${
                 voiceActive
                   ? "border-[#DC2626] bg-[#DC2626]/20 text-[#FCA5A5]"
@@ -340,7 +341,7 @@ export default function TriagePage() {
               ) : (
                 <Mic className="h-4 w-4 text-[#A1A1AA]" strokeWidth={1.75} />
               )}
-              <span>Voice Input - BHASHINI Pipeline Ready</span>
+              <span>{voiceActive ? "Listening..." : "Voice Triage"}</span>
             </button>
 
             <LanguagePicker
@@ -481,7 +482,7 @@ export default function TriagePage() {
                     Clinical Classification
                   </span>
                   <span className="font-mono-data text-[10px] font-medium text-slate-500 dark:text-zinc-500">
-                    {liveAmbulance.type === "TYPE_D_ALS" ? "TYPE D ALS" : "TYPE C BLS"}
+                    {liveAmbulance.type === "TYPE_D_ALS" ? "ALS Ambulance" : "BLS Ambulance"}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">

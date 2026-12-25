@@ -336,21 +336,21 @@ export default function DispatchPage() {
             </div>
             <div className="flex shrink-0 items-center gap-2.5">
               <span className="font-mono-data text-[10px] text-[#A1A1AA]">
-                OPT: <strong className="text-[#FAFAFA]">{routing.optimal.hospital.shortName}</strong>
+                Best: <strong className="text-[#FAFAFA]">{routing.optimal.hospital.shortName}</strong>
               </span>
               <select
-                aria-label="Trigger IHT Escalation from originating CHC"
+                aria-label="Transfer patient from a smaller clinic"
                 value={ihtOriginId ?? ""}
                 onChange={(e) => {
                   const val = e.target.value;
                   setIhtOriginId(val || null);
                   setDispatchedNotice(undefined);
                 }}
-                className="h-6 rounded-md border border-[#27272A] bg-[#18181B] px-1.5 font-mono-data text-[10px] text-[#D4D4D8] focus:border-[#2563EB] focus:outline-none"
+                className="h-6 rounded-md border border-[#27272A] bg-[#18181B] px-1.5 text-[10px] text-[#D4D4D8] focus:border-[#2563EB] focus:outline-none"
               >
-                <option value="">Trigger IHT Escalation...</option>
-                <option value="chc-jatni">IHT from CHC Jatni</option>
-                <option value="chc-tangi">IHT from CHC Tangi</option>
+                <option value="">Transfer from Clinic...</option>
+                <option value="chc-jatni">From CHC Jatni</option>
+                <option value="chc-tangi">From CHC Tangi</option>
               </select>
               <Link
                 href="/board"

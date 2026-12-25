@@ -55,10 +55,10 @@ export function IncidentFeed({
         <button
           type="button"
           onClick={onOpenSmsIngest}
-          className="inline-flex h-6 items-center gap-1 rounded-md border border-[#27272A] bg-[#18181B] px-2 text-[10px] font-medium text-[#FAFAFA] transition-colors hover:border-[#3F3F46]"
+          className="inline-flex h-7 items-center gap-1 rounded-md border border-[#27272A] bg-[#18181B] px-2.5 text-[10px] font-medium text-[#FAFAFA] transition-colors hover:border-[#3F3F46]"
         >
           <MessageSquarePlus className="h-3 w-3" strokeWidth={1.75} />
-          Ingest SMS
+          Add SMS Report
         </button>
       </div>
 
@@ -91,9 +91,17 @@ export function IncidentFeed({
                 : `No ${statusFilter.toLowerCase()} incidents`}
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-[#71717A]">
-              Submit a report from Field Triage or click Ingest SMS to decode a
-              51-character PRANA1| packet.
+              Submit a report from Field Triage or paste a 51-character offline
+              SMS packet below.
             </p>
+            <button
+              type="button"
+              onClick={onOpenSmsIngest}
+              className="mt-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#FAFAFA] px-3.5 text-xs font-semibold text-[#09090B] hover:bg-[#E4E4E7]"
+            >
+              <MessageSquarePlus className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Paste Offline SMS
+            </button>
           </div>
         ) : (
           filtered.map((inc) => {

@@ -27,13 +27,19 @@ import type {
 } from "@/lib/types/domain";
 
 const DIVERSION_REASONS = [
-  "TRAUMA_BAY_AT_CAPACITY",
-  "CT_SCANNER_UNAVAILABLE",
-  "BLOOD_BANK_DEPLETED",
-  "NEUROSURGERY_TEAM_OCCUPIED",
+  { value: "TRAUMA_BAY_AT_CAPACITY", label: "Trauma Bay Full" },
+  { value: "CT_SCANNER_UNAVAILABLE", label: "CT Scanner Offline" },
+  { value: "BLOOD_BANK_DEPLETED", label: "Blood Bank Low / Empty" },
+  { value: "NEUROSURGERY_TEAM_OCCUPIED", label: "Neurosurgery Busy" },
 ] as const;
 
-export type DiversionReason = (typeof DIVERSION_REASONS)[number];
+export type DiversionReason = (typeof DIVERSION_REASONS)[number]["value"];
+
+const MVAF_LABELS: Record<string, string> = {
+  PENDING_ACK: "Awaiting ER Accept",
+  AWAITING_POLICE_EDAR: "Waiting for Police eDAR",
+  READY_FOR_TMS2: "Ready for Cashless Claim",
+};
 
 interface TraumaBriefCardProps {
   incident: IncidentRecord;
@@ -150,13 +156,13 @@ export function TraumaBriefCard({
               {profile.label}
             </span>
             {incident.transferType === "SECONDARY_IHT" && (
-              <span className="rounded border border-[#D97706]/40 bg-[#D97706]/15 px-2 py-0.5 font-mono-data text-[9.5px] font-semibold text-[#FCD34D]">
-                SECONDARY IHT
+              <span className="rounded border border-[#D97706]/40 bg-[#D97706]/15 px-2 py-0.5 text-[10px] font-semibold text-[#FCD34D]">
+                Hospital Transfer
               </span>
             )}
             {incident.hospitalAckStatus === "ACCEPTED" && (
-              <span className="rounded border border-[#059669]/40 bg-[#059669]/15 px-2 py-0.5 font-mono-data text-[9.5px] font-semibold text-[#6EE7B7]">
-                ACCEPTED
+              <span className="rounded border border-[#059669]/40 bg-[#059669]/15 px-2 py-0.5 text-[10px] font-semibold text-[#6EE7B7]">
+                Accepted
               </span>
             )}
           </div>
@@ -246,7 +252,10 @@ export function TraumaBriefCard({
             TMS 2.0 ID: <strong className="text-[#D4D4D8]">{tms2Id}</strong>
           </span>
           <span>
-            MVAF Claim Status: <strong className="text-[#D4D4D8]">{mvafStatus}</strong>
+            Cashless Claim:{" "}
+            <strong className="text-[#D4D4D8]">
+              {MVAF_LABELS[mvafStatus] ?? mvafStatus}
+            </strong>
           </span>
         </div>
       </div>
@@ -345,8 +354,8 @@ export function TraumaBriefCard({
               className="rounded-md border border-[#3F3F46] bg-[#09090B] px-2.5 py-2 font-mono-data text-[11px] text-[#FAFAFA]"
             >
               {DIVERSION_REASONS.map((r) => (
-                <option key={r} value={r}>
-                  {r}
+                <option key={r.value} value={r.value}>
+                  {r.label}
                 </option>
               ))}
             </select>
