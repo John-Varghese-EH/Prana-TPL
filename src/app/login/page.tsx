@@ -59,8 +59,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#F2F2F7] text-[#09090B]">
-      <TopNav variant="light" />
+    <div className="min-h-[100dvh] bg-[#F2F2F7] text-[#09090B] dark:bg-[#09090B] dark:text-[#FAFAFA]">
+      <TopNav />
 
       <main className="mx-auto flex max-w-md flex-col justify-center px-4 py-12 sm:py-16">
         <div className="prana-tray-light">
@@ -169,7 +169,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="prana-press flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#09090B] px-5 text-xs font-semibold text-white hover:bg-[#18181B] disabled:opacity-60"
+                className="prana-btn-dark prana-press flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-5 text-xs font-semibold disabled:opacity-60"
               >
                 <Lock className="h-3.5 w-3.5" strokeWidth={1.75} />
                 {submitting ? "Signing in..." : "Sign In"}

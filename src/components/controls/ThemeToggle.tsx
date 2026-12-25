@@ -35,7 +35,7 @@ export function ThemeToggle({ variant = "light" }: ThemeToggleProps) {
       className={`prana-press inline-flex h-[30px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium tracking-[-0.01em] ${
         dark
           ? "border-white/15 bg-white/[0.07] text-[#E4E4E7] hover:bg-white/[0.12]"
-          : "border-black/[0.08] bg-white/80 text-[#27272A] shadow-sm hover:bg-white dark:border-white/15 dark:bg-white/[0.07] dark:text-[#E4E4E7]"
+          : "border-[#D4D4D8] bg-[#F4F4F5] text-[#09090B] shadow-sm hover:bg-[#E4E4E7]"
       }`}
     >
       {theme === "system" ? (
