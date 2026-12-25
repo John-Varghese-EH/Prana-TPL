@@ -153,4 +153,31 @@ describe("31-Byte / 51-Character PranaTPL SMS Protocol", () => {
     expect(() => decodePranaSms("INVALID|AAAA")).toThrow(SmsProtocolError);
     expect(() => decodePranaSms("PRANA1|SHORT")).toThrow(SmsProtocolError);
   });
+
+  it("toggles Bit 0 of Byte 28 cleanly between Track A (anonymous) and Track B (Rah-Veer opt-in) with zero PII", () => {
+    const base = {
+      incidentId: 9876543,
+      lat: 20.172,
+      lon: 85.689,
+      peakImpactG10: null,
+      deltaVKmh: null,
+      tiltDeg: null,
+      classifierConfidence: 255,
+      triage: sampleTriage,
+      reporterHashBytes: deriveCompactReporterHash("privacy-track-test"),
+    };
+
+    const trackASms = encodePranaSms({ ...base, rahVeerOptIn: false });
+    const trackBSms = encodePranaSms({ ...base, rahVeerOptIn: true });
+
+    const decodedA = decodePranaSms(trackASms);
+    const decodedB = decodePranaSms(trackBSms);
+
+    expect(decodedA.bytes[28]! & 0x01).toBe(0);
+    expect(decodedA.packet.rahVeerOptIn).toBe(false);
+    expect(decodedB.bytes[28]! & 0x01).toBe(1);
+    expect(decodedB.packet.rahVeerOptIn).toBe(true);
+    expect(trackASms.length).toBe(51);
+    expect(trackBSms.length).toBe(51);
+  });
 });

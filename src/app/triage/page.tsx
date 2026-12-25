@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Ambulance,
   CheckCircle2,
   Crosshair,
   MapPin,
+  Mic,
+  MicOff,
   Radio,
   RotateCcw,
   ShieldCheck,
@@ -25,7 +27,14 @@ import {
   deriveCompactReporterHash,
   encodePranaSms,
   formatIncidentCode,
+  GSM7_SINGLE_SEGMENT_LIMIT,
+  PRANA_PACKET_BYTES,
 } from "@/lib/codec/smsProtocol";
+import {
+  createVoiceTriageProvider,
+  type VoiceTriageProvider,
+} from "@/lib/triage/voiceAdapter";
+import { parseClinicalVoiceTranscript } from "@/lib/triage/voiceParser";
 import { TRIAGE_I18N } from "@/lib/data/i18n";
 import { NH16_DEFAULT_CRASH_PIN } from "@/lib/data/nh16Hospitals";
 import {
@@ -67,7 +76,10 @@ export default function TriagePage() {
 
   const [browserOnline, setBrowserOnline] = useState(true);
   const [simulateOffline, setSimulateOffline] = useState(false);
-  const [rahVeerOptIn, setRahVeerOptIn] = useState(true);
+  const [rahVeerOptIn, setRahVeerOptIn] = useState(false);
+  const [voiceActive, setVoiceActive] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
+  const voiceRef = useRef<VoiceTriageProvider | null>(null);
 
   const [incidentNumericId, setIncidentNumericId] = useState<number>(0x01604821);
   const [packetTsSec, setPacketTsSec] = useState<number>(() =>
@@ -106,10 +118,50 @@ export default function TriagePage() {
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
     return () => {
+      voiceRef.current?.stop();
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };
   }, []);
+
+  const toggleVoiceTriage = useCallback(() => {
+    if (voiceActive) {
+      voiceRef.current?.stop();
+      setVoiceActive(false);
+      return;
+    }
+    if (!voiceRef.current) {
+      voiceRef.current = createVoiceTriageProvider();
+    }
+    const provider = voiceRef.current;
+    if (!provider.isSupported()) {
+      setVoiceStatus("Voice unavailable on this browser - use tactile tiles");
+      return;
+    }
+    setVoiceActive(true);
+    setVoiceStatus(`Listening (${lang.toUpperCase()})...`);
+    provider.start(lang, {
+      onTranscript: (transcript, isFinal) => {
+        const parsed = parseClinicalVoiceTranscript(transcript);
+        if (Object.keys(parsed.patch).length > 0) {
+          setTriage((prev) => ({ ...prev, ...parsed.patch }));
+        }
+        setVoiceStatus(
+          parsed.matchedLabels.length > 0
+            ? `Matched: ${parsed.matchedLabels.join(", ")}`
+            : isFinal
+            ? `Heard: "${transcript}"`
+            : `Listening: "${transcript}"`
+        );
+      },
+      onError: (msg) => {
+        setVoiceStatus(msg);
+      },
+      onEnd: () => {
+        setVoiceActive(false);
+      },
+    });
+  }, [lang, voiceActive]);
 
   const requestGps = useCallback(() => {
     setGpsError(null);
@@ -229,8 +281,8 @@ export default function TriagePage() {
   const isCritical = liveProfile.key === "HEAD_NEURO";
 
   return (
-    <div className="min-h-[100dvh] bg-slate-100 text-slate-950 dark:bg-[#09090B] dark:text-[#FAFAFA]">
-      <TopNav />
+    <div className="min-h-[100dvh] overflow-x-hidden bg-[#09090B] text-[#FAFAFA]">
+      <TopNav variant="dark" />
 
       {/* Sticky Compact Mobile Severity Strip */}
       <div className="sticky top-[52px] z-30 flex h-11 items-center justify-between gap-2 border-b border-slate-200/90 bg-white/95 px-4 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#0E0E11]/95 md:hidden">
@@ -259,7 +311,7 @@ export default function TriagePage() {
         </span>
       </div>
 
-      <main className="mx-auto max-w-7xl px-4 pb-40 pt-5 md:pb-8 md:pt-6">
+      <main className="mx-auto max-w-7xl px-4 pb-40 pt-5 md:pb-24 md:pt-6">
         {/* Workstation Header */}
         <div className="mb-5 flex flex-col gap-3 border-b border-slate-300 pb-4 dark:border-zinc-800 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -271,18 +323,49 @@ export default function TriagePage() {
             </p>
           </div>
 
-          <LanguagePicker
-            value={lang}
-            onChange={(code) => {
-              setLang(code);
-              try {
-                window.localStorage.setItem("prana_tpl_lang", code);
-              } catch {
-                // ignore storage errors
-              }
-            }}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleVoiceTriage}
+              aria-pressed={voiceActive}
+              aria-label="Voice Input - BHASHINI Pipeline Ready"
+              className={`inline-flex min-h-[48px] items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-colors ${
+                voiceActive
+                  ? "border-[#DC2626] bg-[#DC2626]/20 text-[#FCA5A5]"
+                  : "border-[#27272A] bg-[#18181B] text-[#FAFAFA] hover:border-[#3F3F46]"
+              }`}
+            >
+              {voiceActive ? (
+                <MicOff className="h-4 w-4 text-[#DC2626]" strokeWidth={1.75} />
+              ) : (
+                <Mic className="h-4 w-4 text-[#A1A1AA]" strokeWidth={1.75} />
+              )}
+              <span>Voice Input - BHASHINI Pipeline Ready</span>
+            </button>
+
+            <LanguagePicker
+              value={lang}
+              onChange={(code) => {
+                setLang(code);
+                try {
+                  window.localStorage.setItem("prana_tpl_lang", code);
+                } catch {
+                  // ignore storage errors
+                }
+              }}
+            />
+          </div>
         </div>
+
+        {voiceStatus && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-4 rounded-xl border border-[#27272A] bg-[#18181B] px-3.5 py-2 text-xs text-[#D4D4D8]"
+          >
+            {voiceStatus}
+          </div>
+        )}
 
         {/* 2-Column Split Workstation */}
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_400px]">
@@ -297,6 +380,7 @@ export default function TriagePage() {
                     rawSms={livePacket.rawSms}
                     crcHex={livePacket.crcHex}
                     bitmaskHex={livePacket.bitmaskHex}
+                    incidentId={livePacket.incidentId}
                     strings={strings}
                   />
                 )}
@@ -335,6 +419,7 @@ export default function TriagePage() {
                     rawSms={submittedRecord.rawSms}
                     crcHex={submittedRecord.crcHex}
                     bitmaskHex={livePacket.bitmaskHex}
+                    incidentId={submittedRecord.id}
                     strings={strings}
                   />
                 )}
@@ -372,14 +457,16 @@ export default function TriagePage() {
                   </ul>
                 </section>
 
-                {submittedRecord.rahVeerOptIn && (
-                  <RahVeerReceipt
-                    incidentId={submittedRecord.id}
-                    timestampMs={submittedRecord.createdAt}
-                    reporterHashHex={submittedRecord.reporterHashHex}
-                    strings={strings}
-                  />
-                )}
+                <RahVeerReceipt
+                  incidentId={submittedRecord.id}
+                  timestampMs={submittedRecord.createdAt}
+                  lat={submittedRecord.lat}
+                  lon={submittedRecord.lon}
+                  reporterHashHex={submittedRecord.reporterHashHex}
+                  severityLabel={liveProfile.label}
+                  rahVeerOptIn={submittedRecord.rahVeerOptIn}
+                  strings={strings}
+                />
               </div>
             )}
           </div>
@@ -521,55 +608,29 @@ export default function TriagePage() {
                 />
               </div>
 
-              {/* Live Packet Preview & Docked CTA */}
+              {/* Live Packet Preview (single sticky bottom CTA lives below) */}
               <div className="p-5">
-                <div className="mb-1.5 flex items-center justify-between font-mono-data text-[11px] tabular-nums text-slate-500 dark:text-zinc-500">
-                  <span>ID {livePacket.incidentId}</span>
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="mb-1.5 flex flex-wrap items-center justify-between gap-1 font-mono-data text-[10.5px] tabular-nums text-[#A1A1AA]"
+                >
                   <span>
-                    {livePacket.rawSms.length} chars · CRC {livePacket.crcHex}
+                    {PRANA_PACKET_BYTES} bytes | CRC-16: {livePacket.crcHex}
+                  </span>
+                  <span className="text-[#10B981]">
+                    {livePacket.rawSms.length} / {GSM7_SINGLE_SEGMENT_LIMIT} chars (GSM-7) -{" "}
+                    {Math.max(0, GSM7_SINGLE_SEGMENT_LIMIT - livePacket.rawSms.length)} chars free
                   </span>
                 </div>
-                <div className="mb-3.5 truncate rounded-xl border border-slate-300/80 bg-slate-100/90 px-3.5 py-2.5 font-mono-data text-[11px] text-slate-700 dark:border-white/[0.07] dark:bg-black/40 dark:text-zinc-300">
+                <div className="truncate rounded-xl border border-[#27272A] bg-[#09090B] px-3.5 py-2.5 font-mono-data text-[11px] text-[#D4D4D8]">
                   {livePacket.rawSms}
                 </div>
 
                 {submitError && (
-                  <div className="mb-2.5 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-500/40 dark:bg-red-950/30 dark:text-red-400">
+                  <div className="mt-2.5 rounded-xl border border-red-500/40 bg-red-950/30 px-3 py-2 text-xs font-medium text-red-400">
                     {submitError}
                   </div>
-                )}
-
-                {!submittedRecord ? (
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={handleSubmit}
-                    className={`flex h-12 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold tracking-[-0.01em] transition-all duration-150 active:scale-[0.985] disabled:opacity-60 ${
-                      isOfflineMode
-                        ? "border-amber-300/40 bg-gradient-to-b from-[#F59E0B] to-[#D97706] text-zinc-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_20px_-4px_rgba(217,119,6,0.45)] hover:from-[#FBBF24] hover:to-[#D97706]"
-                        : "border-[#F87171]/40 bg-gradient-to-b from-[#EF4444] to-[#DC2626] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_6px_20px_-4px_rgba(220,38,38,0.55)] hover:from-[#F87171] hover:to-[#DC2626]"
-                    }`}
-                  >
-                    {isOfflineMode ? (
-                      <WifiOff className="h-4 w-4" strokeWidth={1.75} />
-                    ) : (
-                      <Radio className="h-4 w-4" strokeWidth={1.75} />
-                    )}
-                    {submitting
-                      ? "Transmitting..."
-                      : isOfflineMode
-                      ? strings.generateSms
-                      : strings.submitOnline}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={resetReport}
-                    className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-slate-300/80 bg-slate-100/90 px-4 text-sm font-semibold text-slate-900 transition-all duration-150 hover:bg-slate-200/80 active:scale-[0.985] dark:border-white/[0.08] dark:bg-[#141418] dark:text-zinc-100 dark:hover:border-white/[0.16] dark:hover:bg-[#1B1B21]"
-                  >
-                    <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
-                    {strings.newReport}
-                  </button>
                 )}
               </div>
             </div>
@@ -577,18 +638,18 @@ export default function TriagePage() {
         </div>
       </main>
 
-      {/* Fixed Mobile Thumb CTA above Bottom Tab Bar */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-16 z-40 bg-gradient-to-t from-slate-100 via-slate-100/95 to-transparent px-4 pb-3 pt-6 dark:from-[#09090B] dark:via-[#09090B]/95 md:hidden">
-        <div className="pointer-events-auto">
+      {/* Single Sticky Bottom Primary Action Bar (all viewports) */}
+      <div className="fixed inset-x-0 bottom-16 z-40 border-t border-[#27272A] bg-[#09090B]/95 px-4 py-2.5 backdrop-blur-md md:bottom-0">
+        <div className="mx-auto max-w-7xl">
           {!submittedRecord ? (
             <button
               type="button"
               disabled={submitting}
               onClick={handleSubmit}
-              className={`flex h-12 w-full touch-manipulation items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold tracking-[-0.01em] transition-all duration-150 active:scale-[0.98] disabled:opacity-60 ${
+              className={`flex min-h-[56px] w-full touch-manipulation items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold tracking-[-0.01em] transition-all duration-150 active:scale-[0.99] disabled:opacity-60 ${
                 isOfflineMode
-                  ? "border-amber-300/40 bg-gradient-to-b from-[#F59E0B] to-[#D97706] text-zinc-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_20px_-4px_rgba(217,119,6,0.45)]"
-                  : "border-[#F87171]/40 bg-gradient-to-b from-[#EF4444] to-[#DC2626] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_6px_20px_-4px_rgba(220,38,38,0.55)]"
+                  ? "border-amber-300/40 bg-[#D97706] text-[#09090B] hover:bg-[#F59E0B]"
+                  : "border-[#DC2626] bg-[#DC2626] text-white hover:bg-[#EF4444]"
               }`}
             >
               {isOfflineMode ? (
@@ -599,14 +660,14 @@ export default function TriagePage() {
               {submitting
                 ? "Transmitting..."
                 : isOfflineMode
-                ? strings.generateSms
-                : strings.submitOnline}
+                ? "Open Offline 51-Char SMS"
+                : "Transmit Live Dispatch Alert"}
             </button>
           ) : (
             <button
               type="button"
               onClick={resetReport}
-              className="flex h-12 w-full touch-manipulation items-center justify-center gap-2 rounded-xl border border-slate-300/80 bg-white px-4 text-sm font-semibold text-slate-900 shadow-md active:scale-[0.98] dark:border-white/[0.1] dark:bg-[#141418] dark:text-zinc-100"
+              className="flex min-h-[56px] w-full touch-manipulation items-center justify-center gap-2 rounded-xl border border-[#27272A] bg-[#18181B] px-4 text-sm font-semibold text-[#FAFAFA] hover:border-[#3F3F46]"
             >
               <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
               {strings.newReport}

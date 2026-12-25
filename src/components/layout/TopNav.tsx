@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Building2,
+  LayoutGrid,
   LogOut,
   Map as MapIcon,
   ShieldAlert,
@@ -21,10 +22,11 @@ interface TopNavProps {
 }
 
 const NAV_ITEMS = [
-  { href: "/triage", label: "Field Triage", mobileLabel: "Triage", icon: ShieldAlert },
+  { href: "/triage", label: "Triage", mobileLabel: "Triage", icon: ShieldAlert },
   { href: "/dispatch", label: "Dispatch", mobileLabel: "Dispatch", icon: MapIcon },
   { href: "/hospital", label: "Hospital ER", mobileLabel: "ER", icon: Building2 },
-  { href: "/diagnostics", label: "Diagnostics", mobileLabel: "Diagnostics", icon: TerminalSquare },
+  { href: "/board", label: "Board", mobileLabel: "Board", icon: LayoutGrid },
+  { href: "/diagnostics", label: "Diagnostics", mobileLabel: "Diag", icon: TerminalSquare },
 ] as const;
 
 export function TopNav({ variant }: TopNavProps) {

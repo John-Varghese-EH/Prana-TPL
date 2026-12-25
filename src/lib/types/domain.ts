@@ -1,4 +1,4 @@
-export type LanguageCode = "en" | "hi" | "or" | "ta" | "ml" | "te" | "kn" | "bn";
+export type LanguageCode = "en" | "hi" | "or" | "bn" | "te" | "ta" | "mr" | "kn" | "ml";
 
 export type AvpuLevel = 0 | 1 | 2 | 3; // 0=Alert, 1=Voice, 2=Pain, 3=Unresponsive
 export type BleedingLevel = 0 | 1 | 2 | 3; // 0=None, 1=Moderate, 2=Severe, 3=Massive
