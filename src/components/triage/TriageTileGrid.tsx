@@ -34,7 +34,7 @@ const BIT_TAG =
 const BTN_BASE =
   "min-h-[54px] rounded-xl border px-4 py-3 text-sm font-semibold transition-all duration-150 active:scale-[0.985]";
 const NEUTRAL_ACTIVE =
-  "border-[#18181B] bg-[#18181B] text-white shadow-[0_2px_10px_rgba(0,0,0,0.15),inset_0_1px_0_rgba(255,255,255,0.15)] dark:border-white/80 dark:bg-[#F4F4F5] dark:text-[#09090B] dark:shadow-[0_2px_12px_rgba(255,255,255,0.12),inset_0_1px_0_rgba(255,255,255,1)]";
+  "border-slate-900 bg-slate-900 text-white shadow-[0_2px_10px_rgba(15,23,42,0.2)] dark:border-white dark:bg-zinc-100 dark:text-zinc-950 dark:shadow-[0_2px_12px_rgba(255,255,255,0.12),inset_0_1px_0_rgba(255,255,255,1)]";
 const SEVERE_ACTIVE =
   "border-[#F87171]/40 bg-gradient-to-b from-[#EF4444] to-[#DC2626] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_18px_-4px_rgba(220,38,38,0.55)]";
 const INACTIVE =
@@ -71,7 +71,15 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
                   active ? (severe ? SEVERE_ACTIVE : NEUTRAL_ACTIVE) : INACTIVE
                 }`}
               >
-                <span className="font-mono-data mb-0.5 text-[10px] tracking-widest opacity-55">
+                <span
+                  className={`font-mono-data mb-0.5 text-[10px] tracking-widest ${
+                    active
+                      ? severe
+                        ? "text-white/75"
+                        : "text-white/70 dark:text-zinc-950/60"
+                      : "text-slate-500 dark:text-zinc-500"
+                  }`}
+                >
                   {["A", "V", "P", "U"][level]}
                 </span>
                 <span className="leading-none">{strings.avpuOptions[level]}</span>
