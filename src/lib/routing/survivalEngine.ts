@@ -1,0 +1,251 @@
+import {
+  estimateBaseDriveMinutes,
+  estimateRoadDistanceKm,
+} from "@/lib/routing/haversine";
+import type {
+  AmbulanceType,
+  EvaluatedHospital,
+  MergedHospital,
+  RoutingEnvironment,
+  SurvivalRoutingResult,
+  TraumaProfileKey,
+  TriagePayload,
+} from "@/lib/types/domain";
+
+export interface LogisticProfileConfig {
+  key: TraumaProfileKey;
+  label: string;
+  k: number;
+  tau: number;
+  beta: number;
+  transferPenaltyMin: number;
+  requiredCapabilities: string[];
+}
+
+export const LOGISTIC_PROFILES: Record<TraumaProfileKey, LogisticProfileConfig> = {
+  HEAD_NEURO: {
+    key: "HEAD_NEURO",
+    label: "Severe Head / Neuro Trauma",
+    k: 0.065,
+    tau: 60,
+    beta: 0.15,
+    transferPenaltyMin: 75,
+    requiredCapabilities: ["24x7 CT", "Neurosurgery"],
+  },
+  HEMORRHAGE: {
+    key: "HEMORRHAGE",
+    label: "Active / Massive Hemorrhage",
+    k: 0.08,
+    tau: 45,
+    beta: 0.20,
+    transferPenaltyMin: 60,
+    requiredCapabilities: ["Blood Bank"],
+  },
+  MODERATE: {
+    key: "MODERATE",
+    label: "Moderate Trauma / Limb Fracture",
+    k: 0.03,
+    tau: 90,
+    beta: 0.50,
+    transferPenaltyMin: 0,
+    requiredCapabilities: ["Basic Stabilization"],
+  },
+};
+
+export function classifyTraumaProfile(triage: TriagePayload): LogisticProfileConfig {
+  const isSevereHeadOrNeuro =
+    triage.headInjury === 2 ||
+    triage.avpu === 2 ||
+    triage.avpu === 3 ||
+    triage.unconscious;
+
+  if (isSevereHeadOrNeuro) {
+    return LOGISTIC_PROFILES.HEAD_NEURO;
+  }
+
+  if (triage.bleeding === 2 || triage.bleeding === 3) {
+    return LOGISTIC_PROFILES.HEMORRHAGE;
+  }
+
+  return LOGISTIC_PROFILES.MODERATE;
+}
+
+export function determineAis125Ambulance(triage: TriagePayload): {
+  type: AmbulanceType;
+  label: string;
+  reason: string;
+} {
+  const reasons: string[] = [];
+  if (triage.avpu === 2 || triage.avpu === 3 || triage.unconscious) {
+    reasons.push("Reduced consciousness (AVPU Pain/Unresponsive)");
+  }
+  if (triage.airwayCompromise) {
+    reasons.push("Airway compromise");
+  }
+  if (triage.headInjury === 2) {
+    reasons.push("Severe head/spine trauma");
+  }
+  if (triage.bleeding === 3) {
+    reasons.push("Massive hemorrhage");
+  }
+  if (triage.entrapped) {
+    reasons.push("Victim entrapment");
+  }
+
+  if (reasons.length > 0) {
+    return {
+      type: "TYPE_D_ALS",
+      label: "Type D (ALS - Advanced Life Support)",
+      reason: reasons.join("; "),
+    };
+  }
+
+  return {
+    type: "TYPE_C_BLS",
+    label: "Type C (BLS - Basic Life Support)",
+    reason: "No ALS-triggering airway, neuro, massive bleed, or entrapment flags",
+  };
+}
+
+export function getEnvironmentMultipliers(env: RoutingEnvironment): {
+  alphaWeather: number;
+  alphaNight: number;
+} {
+  return {
+    alphaWeather: env.weather === "MONSOON_RAIN" ? 1.35 : 1.0,
+    alphaNight: env.timeOfDay === "NIGHT" ? 1.15 : 1.0,
+  };
+}
+
+export interface DriveOverride {
+  distanceKm: number;
+  baseDriveMin: number;
+  source: "OSRM_LIVE" | "HAVERSINE_FALLBACK";
+}
+
+export function computeSurvivalScore(
+  tDefMin: number,
+  tplScore: number,
+  profile: LogisticProfileConfig
+): number {
+  const timeTerm = 1 / (1 + Math.exp(profile.k * (tDefMin - profile.tau)));
+  const capTerm = profile.beta + (1 - profile.beta) * tplScore;
+  return timeTerm * capTerm;
+}
+
+export function calculateSurvivalRouting(
+  crashLat: number,
+  crashLon: number,
+  triage: TriagePayload,
+  hospitals: MergedHospital[],
+  environment: RoutingEnvironment,
+  driveOverrides?: Record<string, DriveOverride>
+): SurvivalRoutingResult {
+  const profile = classifyTraumaProfile(triage);
+  const multipliers = getEnvironmentMultipliers(environment);
+  const ambulance = determineAis125Ambulance(triage);
+
+  const evaluated: EvaluatedHospital[] = hospitals.map((hospital) => {
+    const override = driveOverrides?.[hospital.id];
+    const distanceKm =
+      override?.distanceKm ??
+      estimateRoadDistanceKm(crashLat, crashLon, hospital.lat, hospital.lon);
+    const baseDriveMin =
+      override?.baseDriveMin ?? estimateBaseDriveMinutes(distanceKm);
+    const routeSource = override?.source ?? "HAVERSINE_FALLBACK";
+
+    const effectiveDriveMin =
+      baseDriveMin * multipliers.alphaWeather * multipliers.alphaNight;
+
+    const queueBaseMin = hospital.baseQueueMin;
+    const statusPenaltyMin =
+      hospital.liveStatus.status === "RED"
+        ? 35
+        : hospital.liveStatus.status === "AMBER"
+        ? 12
+        : 0;
+    const pmRahatAdminPenaltyMin = hospital.pmRahatEmpaneled ? 0 : 15;
+    const totalQueueMin = queueBaseMin + statusPenaltyMin + pmRahatAdminPenaltyMin;
+
+    let transferPenaltyMin = 0;
+    let capabilityMatch = true;
+    let mismatchReason: string | null = null;
+
+    if (profile.key === "HEAD_NEURO") {
+      const hasCt = hospital.liveStatus.ctOperational;
+      const hasNeuro = hospital.hasNeurosurgery;
+      if (!hasCt || !hasNeuro) {
+        transferPenaltyMin = profile.transferPenaltyMin;
+        capabilityMatch = false;
+        const missing: string[] = [];
+        if (!hasCt) missing.push("24x7 CT");
+        if (!hasNeuro) missing.push("Neurosurgery");
+        mismatchReason = `Missing ${missing.join(" & ")}`;
+      }
+    } else if (profile.key === "HEMORRHAGE") {
+      if (!hospital.liveStatus.bloodBankReady) {
+        transferPenaltyMin = profile.transferPenaltyMin;
+        capabilityMatch = false;
+        mismatchReason = "Missing operational Blood Bank";
+      }
+    }
+
+    const tDefMin = effectiveDriveMin + totalQueueMin + transferPenaltyMin;
+    const survivalScore = computeSurvivalScore(tDefMin, hospital.tplScore, profile);
+
+    return {
+      hospital,
+      distanceKm,
+      baseDriveMin,
+      effectiveDriveMin,
+      queueBaseMin,
+      statusPenaltyMin,
+      pmRahatAdminPenaltyMin,
+      totalQueueMin,
+      transferPenaltyMin,
+      tDefMin,
+      survivalScore,
+      capabilityMatch,
+      mismatchReason,
+      routeSource,
+    };
+  });
+
+  if (evaluated.length === 0) {
+    throw new Error("No hospitals available for survival routing calculation");
+  }
+
+  const byDistance = [...evaluated].sort((a, b) => a.distanceKm - b.distanceKm);
+  const bySurvival = [...evaluated].sort((a, b) => b.survivalScore - a.survivalScore);
+
+  const naiveNearest = byDistance[0]!;
+  const optimal = bySurvival[0]!;
+  const minutesSaved = naiveNearest.tDefMin - optimal.tDefMin;
+  const survivalGainRatio =
+    naiveNearest.survivalScore > 0
+      ? optimal.survivalScore / naiveNearest.survivalScore
+      : 1;
+  const survivalDeltaPts = (optimal.survivalScore - naiveNearest.survivalScore) * 100;
+
+  return {
+    traumaProfile: profile.key,
+    traumaProfileLabel: profile.label,
+    logisticParams: {
+      k: profile.k,
+      tau: profile.tau,
+      beta: profile.beta,
+      requiredCapabilities: profile.requiredCapabilities,
+    },
+    environment,
+    multipliers,
+    ambulanceType: ambulance.type,
+    ambulanceLabel: ambulance.label,
+    ambulanceReason: ambulance.reason,
+    rankedHospitals: bySurvival,
+    naiveNearest,
+    optimal,
+    minutesSaved,
+    survivalGainRatio,
+    survivalDeltaPts,
+  };
+}

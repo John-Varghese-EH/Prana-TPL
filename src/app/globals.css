@@ -1,0 +1,186 @@
+@import "tailwindcss";
+
+:root {
+  /* Tinted neutral light canvas & surfaces (OKLCH with exact hex fallback) */
+  --canvas: #fafafa;
+  --canvas: oklch(98.4% 0.002 260);
+  --surface: #ffffff;
+  --surface: oklch(100% 0 0);
+  --surface-subtle: #f4f4f5;
+  --surface-subtle: oklch(96.4% 0.003 260);
+  --border-hairline: #e4e4e7;
+  --border-hairline: oklch(91.5% 0.004 260);
+  --text-primary: #09090b;
+  --text-primary: oklch(14.5% 0.005 260);
+  --text-muted: #52525b;
+  --text-muted: oklch(44.2% 0.008 260);
+
+  /* Obsidian dark surfaces (exclusively for /triage field night vision) */
+  --obsidian-canvas: #09090b;
+  --obsidian-canvas: oklch(13.5% 0.005 260);
+  --obsidian-card: #18181b;
+  --obsidian-card: oklch(19.5% 0.006 260);
+  --obsidian-elevated: #222226;
+  --obsidian-elevated: oklch(24% 0.007 260);
+  --obsidian-border: #27272a;
+  --obsidian-border: oklch(27.5% 0.007 260);
+
+  /* Semantic clinical accents */
+  --clinical-crimson: #dc2626;
+  --trauma-amber: #d97706;
+  --operational-emerald: #059669;
+  --medical-blue: #2563eb;
+
+  /* Liquid glass chrome parameters */
+  --chrome-light-bg: rgba(250, 250, 252, 0.78);
+  --chrome-dark-bg: rgba(9, 9, 11, 0.8);
+  --specular-light: inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+  --specular-dark: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+
+  /* Optical radii (Outer = Inner + Padding) */
+  --radius-card: 18px;
+  --radius-control: 12px;
+  --radius-chip: 8px;
+}
+
+html,
+body {
+  background-color: var(--canvas);
+  color: var(--text-primary);
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.font-mono-data {
+  font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Unified frosted toolbar chrome (Apple / macOS material discipline) */
+.prana-toolbar-light {
+  background: var(--chrome-light-bg);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid rgba(9, 9, 11, 0.08);
+  box-shadow: var(--specular-light);
+}
+
+.prana-toolbar-dark {
+  background: var(--chrome-dark-bg);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: var(--specular-dark);
+}
+
+/* Hardware-grade card surfaces with specular rim lighting */
+.prana-card-light {
+  background-color: var(--surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+    0 1px 2px 0 rgba(9, 9, 11, 0.03);
+}
+
+.prana-card-dark {
+  background-color: var(--obsidian-card);
+  border: 1px solid var(--obsidian-border);
+  border-radius: var(--radius-card);
+  box-shadow:
+    var(--specular-dark),
+    0 1px 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Instant pointer-down tactile feedback (kill latency) */
+.prana-press {
+  transition:
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.prana-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Tactile segmented rail assimilated with LiquiKit optics */
+.prana-segment-rail {
+  background: rgba(9, 9, 11, 0.045);
+  border: 1px solid rgba(9, 9, 11, 0.08);
+  border-radius: 12px;
+  padding: 3px;
+  box-shadow: inset 0 1px 2px rgba(9, 9, 11, 0.05);
+}
+
+.prana-segment-rail-dark {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 3px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.prana-segment-active {
+  background: #ffffff;
+  color: #09090b;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 1px 2px rgba(9, 9, 11, 0.08),
+    0 0 0 1px rgba(9, 9, 11, 0.04);
+}
+
+.prana-segment-active-dark {
+  background: #27272a;
+  color: #fafafa;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+/* Reduced motion & transparency accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .prana-press,
+  .prana-press:active:not(:disabled) {
+    transition: none;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .prana-toolbar-light {
+    background: #fafafa;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .prana-toolbar-dark {
+    background: #09090b;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Leaflet overrides for clean clinical map typography */
+.leaflet-container {
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  background: #f4f4f5;
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(9, 9, 11, 0.12);
+  border: 1px solid #e4e4e7;
+}
+.leaflet-popup-content {
+  margin: 10px 12px;
+}
