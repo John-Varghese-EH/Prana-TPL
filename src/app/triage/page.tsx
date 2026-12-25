@@ -226,28 +226,29 @@ export default function TriagePage() {
 
   const severityTone =
     liveProfile.key === "HEAD_NEURO"
-      ? "border-[#DC2626]/40 bg-[#DC2626]/12 text-[#FCA5A5]"
+      ? "border-[#DC2626]/25 bg-[#FEF2F2] text-[#B91C1C] dark:border-[#DC2626]/40 dark:bg-[#DC2626]/12 dark:text-[#FCA5A5]"
       : liveProfile.key === "HEMORRHAGE"
-      ? "border-[#D97706]/40 bg-[#D97706]/12 text-[#FCD34D]"
-      : "border-[#059669]/40 bg-[#059669]/12 text-[#6EE7B7]";
+      ? "border-[#D97706]/30 bg-[#FFFBEB] text-[#B45309] dark:border-[#D97706]/40 dark:bg-[#D97706]/12 dark:text-[#FCD34D]"
+      : "border-[#059669]/25 bg-[#ECFDF5] text-[#047857] dark:border-[#059669]/40 dark:bg-[#059669]/12 dark:text-[#6EE7B7]";
 
   return (
-    <div className="min-h-[100dvh] bg-[#070709] text-[#FAFAFA]">
-      <TopNav variant="dark" />
+    <div className="min-h-[100dvh] bg-[#F2F2F7] text-[#09090B] dark:bg-[#070709] dark:text-[#FAFAFA]">
+      <TopNav />
 
       <main className="mx-auto max-w-2xl px-4 pb-32 pt-5">
         {/* Header & Language Switcher */}
         <div className="prana-enter flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-[22px] font-semibold tracking-[-0.03em] text-[#FAFAFA]">
+            <h1 className="text-[22px] font-semibold tracking-[-0.03em] text-[#09090B] dark:text-[#FAFAFA]">
               {strings.appTitle}
             </h1>
-            <p className="mt-0.5 text-xs text-[#A1A1AA]">{strings.subtitle}</p>
+            <p className="mt-0.5 text-xs text-[#52525B] dark:text-[#A1A1AA]">
+              {strings.subtitle}
+            </p>
           </div>
 
           <LanguagePicker
             value={lang}
-            variant="dark"
             onChange={(code) => {
               setLang(code);
               try {
@@ -267,30 +268,40 @@ export default function TriagePage() {
             <Ambulance className="h-4 w-4 shrink-0" strokeWidth={1.75} />
             <span>{liveProfile.label}</span>
           </div>
-          <span className="font-mono-data rounded-full bg-black/30 px-2.5 py-0.5 text-[10px] font-semibold">
+          <span className="font-mono-data rounded-full bg-white/80 px-2.5 py-0.5 text-[10px] font-semibold ring-1 ring-black/[0.06] dark:bg-black/30 dark:ring-0">
             {liveAmbulance.type === "TYPE_D_ALS" ? "TYPE D ALS" : "TYPE C BLS"} ·{" "}
             {liveProfile.requiredCapabilities.join(" + ")}
           </span>
         </div>
 
         {/* Connectivity and location controls */}
-        <div className="prana-tray-dark mt-3 space-y-1.5">
-          <div className="prana-card-dark flex flex-wrap items-center justify-between gap-3 px-3.5 py-3">
+        <div className="prana-tray-light mt-3 space-y-1.5">
+          <div className="prana-card-light flex flex-wrap items-center justify-between gap-3 px-3.5 py-3">
             <div className="flex items-center gap-2.5">
               {isOfflineMode ? (
-                <WifiOff className="h-4 w-4 text-[#FBBF24]" strokeWidth={1.75} />
+                <WifiOff
+                  className="h-4 w-4 text-[#B45309] dark:text-[#FBBF24]"
+                  strokeWidth={1.75}
+                />
               ) : (
-                <Radio className="h-4 w-4 text-[#34D399]" strokeWidth={1.75} />
+                <Radio
+                  className="h-4 w-4 text-[#047857] dark:text-[#34D399]"
+                  strokeWidth={1.75}
+                />
               )}
               <div>
                 <div className="font-mono-data text-[11px] font-semibold tracking-[0.04em]">
                   {isOfflineMode ? (
-                    <span className="text-[#FBBF24]">{strings.offlineLabel}</span>
+                    <span className="text-[#B45309] dark:text-[#FBBF24]">
+                      {strings.offlineLabel}
+                    </span>
                   ) : (
-                    <span className="text-[#34D399]">{strings.onlineLabel}</span>
+                    <span className="text-[#047857] dark:text-[#34D399]">
+                      {strings.onlineLabel}
+                    </span>
                   )}
                 </div>
-                <div className="text-[11px] text-[#A1A1AA]">
+                <div className="text-[11px] text-[#52525B] dark:text-[#A1A1AA]">
                   {strings.offlineToggleLabel}
                 </div>
               </div>
@@ -301,25 +312,29 @@ export default function TriagePage() {
               onCheckedChange={setSimulateOffline}
               ariaLabel={strings.offlineToggleLabel}
               accent="amber"
-              variant="dark"
             />
           </div>
 
-          <div className="prana-card-dark px-3.5 py-3">
+          <div className="prana-card-light px-3.5 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-[#3B82F6]" strokeWidth={1.75} />
-                <span className="text-xs font-semibold uppercase tracking-[0.04em] text-[#A1A1AA]">
+                <MapPin
+                  className="h-4 w-4 text-[#2563EB] dark:text-[#3B82F6]"
+                  strokeWidth={1.75}
+                />
+                <span className="text-xs font-semibold uppercase tracking-[0.04em] text-[#52525B] dark:text-[#A1A1AA]">
                   {strings.locationLabel}
                 </span>
-                <span className="rounded-md bg-white/[0.08] px-1.5 py-0.5 font-mono-data text-[10px] text-[#D4D4D8]">
+                <span className="rounded-md bg-black/[0.05] px-1.5 py-0.5 font-mono-data text-[10px] text-[#3F3F46] dark:bg-white/[0.08] dark:text-[#D4D4D8]">
                   {gpsSource === "DEVICE_GPS" ? "GPS" : "PIN"}
                 </span>
               </div>
-              <div className="font-mono-data text-xs text-[#FAFAFA]">
+              <div className="font-mono-data text-xs text-[#09090B] dark:text-[#FAFAFA]">
                 {lat.toFixed(5)}, {lon.toFixed(5)}
                 {gpsAccuracy !== null && (
-                  <span className="ml-2 text-[#A1A1AA]">±{gpsAccuracy}m</span>
+                  <span className="ml-2 text-[#52525B] dark:text-[#A1A1AA]">
+                    ±{gpsAccuracy}m
+                  </span>
                 )}
               </div>
             </div>
@@ -328,7 +343,7 @@ export default function TriagePage() {
               <button
                 type="button"
                 onClick={requestGps}
-                className="prana-press inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.06] px-3 text-xs font-medium text-[#FAFAFA] hover:bg-white/[0.1]"
+                className="prana-press inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-black/[0.09] bg-[#F7F7FA] px-3 text-xs font-medium text-[#09090B] hover:bg-black/[0.05] dark:border-white/10 dark:bg-white/[0.06] dark:text-[#FAFAFA] dark:hover:bg-white/[0.1]"
               >
                 <Crosshair className="h-3.5 w-3.5" strokeWidth={1.75} />
                 {strings.refreshGps}
@@ -342,14 +357,14 @@ export default function TriagePage() {
                   setGpsSource("NH16_PIN");
                   setGpsError(null);
                 }}
-                className="prana-press inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#2563EB]/40 bg-[#2563EB]/15 px-3 text-xs font-medium text-[#93C5FD] hover:bg-[#2563EB]/25"
+                className="prana-press inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#2563EB]/25 bg-[#EFF6FF] px-3 text-xs font-medium text-[#1D4ED8] hover:bg-[#DBEAFE] dark:border-[#2563EB]/40 dark:bg-[#2563EB]/15 dark:text-[#93C5FD] dark:hover:bg-[#2563EB]/25"
               >
                 <MapPin className="h-3.5 w-3.5" strokeWidth={1.75} />
                 {strings.pinNh16} (20.1720, 85.6890)
               </button>
             </div>
             {gpsError && (
-              <p className="mt-2 flex items-center gap-1.5 text-[11px] text-[#FBBF24]">
+              <p className="mt-2 flex items-center gap-1.5 text-[11px] text-[#B45309] dark:text-[#FBBF24]">
                 <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                 {gpsError}
               </p>
@@ -364,20 +379,24 @@ export default function TriagePage() {
             </div>
 
             {/* Opt-in Rah-Veer Toggle */}
-            <div className="prana-card-dark mt-4 flex items-center justify-between gap-3 p-3.5">
+            <div className="prana-card-light mt-4 flex items-center justify-between gap-3 p-3.5">
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 text-sm font-semibold text-[#FAFAFA]">
-                  <ShieldCheck className="h-4 w-4 text-[#34D399]" strokeWidth={1.75} />
+                <div className="flex items-center gap-1.5 text-sm font-semibold text-[#09090B] dark:text-[#FAFAFA]">
+                  <ShieldCheck
+                    className="h-4 w-4 text-[#047857] dark:text-[#34D399]"
+                    strokeWidth={1.75}
+                  />
                   {strings.rahVeerOptIn}
                 </div>
-                <p className="mt-0.5 text-xs text-[#A1A1AA]">{strings.rahVeerDesc}</p>
+                <p className="mt-0.5 text-xs text-[#52525B] dark:text-[#A1A1AA]">
+                  {strings.rahVeerDesc}
+                </p>
               </div>
               <TactileSwitch
                 checked={rahVeerOptIn}
                 onCheckedChange={setRahVeerOptIn}
                 ariaLabel={strings.rahVeerOptIn}
                 accent="emerald"
-                variant="dark"
               />
             </div>
 
@@ -393,28 +412,28 @@ export default function TriagePage() {
             )}
 
             {submitError && (
-              <div className="mt-3 rounded-xl border border-[#DC2626]/40 bg-[#DC2626]/15 px-3 py-2 text-xs text-[#FCA5A5]">
+              <div className="mt-3 rounded-xl border border-[#DC2626]/30 bg-[#FEF2F2] px-3 py-2 text-xs text-[#B91C1C] dark:border-[#DC2626]/40 dark:bg-[#DC2626]/15 dark:text-[#FCA5A5]">
                 {submitError}
               </div>
             )}
           </>
         ) : (
           <div className="mt-4 space-y-4">
-            <div className="prana-card-dark border-[#059669]/40 p-4">
+            <div className="prana-card-light border-[#059669]/30 p-4 dark:border-[#059669]/40">
               <div className="flex items-start gap-2.5">
                 <CheckCircle2
-                  className="mt-0.5 h-5 w-5 shrink-0 text-[#34D399]"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-[#047857] dark:text-[#34D399]"
                   strokeWidth={1.75}
                 />
                 <div>
-                  <h2 className="text-sm font-semibold text-[#FAFAFA]">
+                  <h2 className="text-sm font-semibold text-[#09090B] dark:text-[#FAFAFA]">
                     {submittedRecord.source === "OFFLINE_SMS"
                       ? "Offline SMS Packet Ready & Queued Locally"
                       : "Live Dispatch Alert Transmitted"}
                   </h2>
-                  <p className="mt-0.5 text-xs text-[#A1A1AA]">
+                  <p className="mt-0.5 text-xs text-[#52525B] dark:text-[#A1A1AA]">
                     Incident{" "}
-                    <span className="font-mono-data text-[#FAFAFA]">
+                    <span className="font-mono-data text-[#09090B] dark:text-[#FAFAFA]">
                       {submittedRecord.id}
                     </span>{" "}
                     recorded at {new Date(submittedRecord.createdAt).toLocaleTimeString()}.
@@ -438,8 +457,8 @@ export default function TriagePage() {
             />
 
             {/* First-Aid Action Card */}
-            <section className="prana-card-dark p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.04em] text-[#A1A1AA]">
+            <section className="prana-card-light p-4">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.04em] text-[#52525B] dark:text-[#A1A1AA]">
                 {strings.firstAidTitle}
               </h3>
               <ul className="mt-3 space-y-2.5">
@@ -448,14 +467,14 @@ export default function TriagePage() {
                     key={idx}
                     className={`rounded-xl border p-3 ${
                       item.critical
-                        ? "border-[#DC2626]/35 bg-[#DC2626]/10"
-                        : "border-white/10 bg-white/[0.03]"
+                        ? "border-[#DC2626]/25 bg-[#FEF2F2] dark:border-[#DC2626]/35 dark:bg-[#DC2626]/10"
+                        : "border-black/[0.07] bg-[#F7F7FA] dark:border-white/10 dark:bg-white/[0.03]"
                     }`}
                   >
-                    <div className="text-sm font-semibold text-[#FAFAFA]">
+                    <div className="text-sm font-semibold text-[#09090B] dark:text-[#FAFAFA]">
                       {item.title}
                     </div>
-                    <p className="mt-0.5 text-xs leading-relaxed text-[#D4D4D8]">
+                    <p className="mt-0.5 text-xs leading-relaxed text-[#3F3F46] dark:text-[#D4D4D8]">
                       {item.detail}
                     </p>
                   </li>
@@ -475,7 +494,7 @@ export default function TriagePage() {
             <button
               type="button"
               onClick={resetReport}
-              className="prana-press inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-[#1C1C21] px-4 text-sm font-semibold text-[#FAFAFA] hover:bg-[#27272D]"
+              className="prana-press inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl border border-black/[0.1] bg-white px-4 text-sm font-semibold text-[#09090B] shadow-sm hover:bg-[#F7F7FA] dark:border-white/15 dark:bg-[#1C1C21] dark:text-[#FAFAFA] dark:hover:bg-[#27272D]"
             >
               <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
               {strings.newReport}
@@ -486,7 +505,7 @@ export default function TriagePage() {
 
       {/* Bottom action bar */}
       {!submittedRecord && (
-        <div className="prana-dock-dark fixed bottom-0 left-0 right-0 z-30 px-4 pb-4 pt-3">
+        <div className="prana-dock-light fixed bottom-0 left-0 right-0 z-30 px-4 pb-4 pt-3">
           <div className="mx-auto max-w-2xl">
             <button
               type="button"
@@ -500,7 +519,7 @@ export default function TriagePage() {
             >
               {isOfflineMode ? strings.generateSms : strings.submitOnline}
             </button>
-            <div className="mt-1.5 flex items-center justify-center gap-2 font-mono-data text-[10px] text-[#71717A]">
+            <div className="mt-1.5 flex items-center justify-center gap-2 font-mono-data text-[10px] text-[#52525B] dark:text-[#71717A]">
               <span>ID {livePacket.incidentId}</span>
               <span>|</span>
               <span>{livePacket.rawSms.length} chars</span>

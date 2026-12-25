@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Globe } from "lucide-react";
+import { useTheme } from "@/components/controls/ThemeProvider";
 import { LANGUAGE_OPTIONS } from "@/lib/data/i18n";
 import type { LanguageCode } from "@/lib/types/domain";
 
@@ -14,11 +15,12 @@ interface LanguagePickerProps {
 export function LanguagePicker({
   value,
   onChange,
-  variant = "dark",
+  variant,
 }: LanguagePickerProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const dark = variant === "dark";
+  const { resolvedTheme } = useTheme();
+  const dark = (variant ?? resolvedTheme) === "dark";
 
   const current =
     LANGUAGE_OPTIONS.find((opt) => opt.code === value) ?? LANGUAGE_OPTIONS[0]!;
