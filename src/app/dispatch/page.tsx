@@ -361,7 +361,7 @@ export default function DispatchPage() {
             </div>
           </div>
 
-          <div className="relative flex-1 min-h-0">
+          <div className="relative min-h-[calc(100dvh-176px)] flex-1 lg:min-h-0">
             <NH16Map
               crashLat={activeLat}
               crashLon={activeLon}
@@ -372,7 +372,7 @@ export default function DispatchPage() {
               optimalRoute={optimalRoute}
             />
 
-            {/* Mobile Uber-style Bottom Summary Card */}
+            {/* Mobile Bottom Summary Card */}
             <div className="absolute inset-x-3 bottom-3 z-[450] rounded-2xl border border-[#27272A] bg-[#111113]/95 p-3.5 shadow-2xl backdrop-blur-xl lg:hidden">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
@@ -384,13 +384,13 @@ export default function DispatchPage() {
                       {routing.minutesSaved >= 0 ? "+" : ""}
                       {routing.minutesSaved.toFixed(1)}m saved
                     </span>{" "}
-                    · {routing.survivalGainRatio.toFixed(2)}x
+                    | {routing.survivalGainRatio.toFixed(2)}x
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobilePane("router")}
-                  className="shrink-0 rounded-lg border border-[#27272A] bg-[#18181B] px-2.5 py-1.5 text-[11px] font-medium text-[#D4D4D8]"
+                  className="min-h-[40px] shrink-0 rounded-lg border border-[#27272A] bg-[#18181B] px-3.5 text-xs font-medium text-[#D4D4D8] active:scale-[0.97]"
                 >
                   Details
                 </button>

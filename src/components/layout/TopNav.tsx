@@ -134,7 +134,7 @@ export function TopNav({ variant }: TopNavProps) {
       {/* Fixed Native-Style Bottom Tab Bar (Mobile < md) */}
       <nav
         aria-label="Mobile workspaces"
-        className="fixed inset-x-0 bottom-0 z-50 flex h-16 items-stretch border-t border-slate-200 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#09090B]/90 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 flex min-h-[64px] items-stretch border-t border-slate-200 bg-white/95 pb-[max(0.35rem,env(safe-area-inset-bottom))] backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#09090B]/95 md:hidden"
       >
         {NAV_ITEMS.map(({ href, mobileLabel, icon: Icon }) => {
           const active = href === activeHref;
@@ -142,19 +142,26 @@ export function TopNav({ variant }: TopNavProps) {
             <Link
               key={href}
               href={href}
-              className={`touch-manipulation flex flex-1 flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors active:scale-[0.96] ${
+              aria-current={active ? "page" : undefined}
+              className={`relative flex min-h-[48px] flex-1 touch-manipulation flex-col items-center justify-center gap-0.5 pt-1 text-[10px] font-medium transition-colors active:scale-[0.96] ${
                 active
                   ? "text-slate-950 dark:text-white"
                   : "text-slate-500 dark:text-zinc-500"
               }`}
             >
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 h-[2px] w-7 rounded-full bg-slate-950 dark:bg-white"
+                />
+              )}
               <Icon
                 className={`h-5 w-5 ${
                   active ? "text-slate-950 dark:text-white" : "text-slate-400 dark:text-zinc-500"
                 }`}
                 strokeWidth={active ? 2 : 1.65}
               />
-              <span>{mobileLabel}</span>
+              <span className="leading-none">{mobileLabel}</span>
             </Link>
           );
         })}

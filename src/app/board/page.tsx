@@ -94,31 +94,33 @@ export default function WallboardPage() {
   }, [hospitals, incidents]);
 
   return (
-    <div className="min-h-[100dvh] bg-[#070709] text-[#FAFAFA]">
-      <header className="prana-toolbar-dark sticky top-0 z-30 flex h-14 items-center justify-between gap-4 px-5">
-        <div className="flex items-center gap-4">
+    <div className="min-h-[100dvh] overflow-x-hidden bg-[#070709] text-[#FAFAFA]">
+      <header className="prana-toolbar-dark sticky top-0 z-30 flex min-h-14 flex-wrap items-center justify-between gap-2 px-3 py-2 sm:flex-nowrap sm:gap-4 sm:px-5">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
           <Link
             href="/dispatch"
-            className="prana-press inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-xs font-medium text-[#D4D4D8] hover:text-white"
+            className="prana-press inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-[#D4D4D8] hover:text-white sm:px-3"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Dispatch
+            <span className="hidden sm:inline">Dispatch</span>
           </Link>
           <PranaLogo variant="dark" size="sm" />
-          <span className="hidden rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 font-mono-data text-[10px] uppercase tracking-[0.08em] text-[#A1A1AA] sm:inline">
+          <span className="hidden rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 font-mono-data text-[10px] uppercase tracking-[0.08em] text-[#A1A1AA] md:inline">
             Operations Wallboard
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
-          <SyncStatusBadge dark />
-          <span className="font-mono-data text-sm font-semibold text-[#FAFAFA]">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="hidden sm:block">
+            <SyncStatusBadge dark />
+          </div>
+          <span className="font-mono-data text-xs font-semibold tabular-nums text-[#FAFAFA] sm:text-sm">
             {formatClock(nowMs)}
           </span>
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1600px] space-y-5 p-5">
+      <main className="mx-auto max-w-[1600px] space-y-4 p-3 sm:space-y-5 sm:p-5">
         {/* KPI Strip */}
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <div className="prana-card-dark p-4">
