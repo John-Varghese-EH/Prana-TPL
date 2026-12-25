@@ -50,14 +50,14 @@ export function CapacityHeartbeat({
           </h2>
           {hospital.isStale && (
             <span className="rounded border border-[#D97706]/40 bg-[#18181B] px-1.5 py-0.5 font-mono-data text-[9px] font-semibold text-[#D97706]">
-              STALE &gt;4H
+              STALE &gt;30m
             </span>
           )}
         </div>
         <div className="font-mono-data text-[10px] tabular-nums text-[#71717A]">
-          Last ping:{" "}
+          Last Heartbeat:{" "}
           <span className="text-[#D4D4D8]">
-            {new Date(live.lastHeartbeatAt).toLocaleTimeString()}
+            {Math.max(0, Math.floor((Date.now() - live.lastHeartbeatAt) / 1000))}s ago - Synced
           </span>
         </div>
       </div>

@@ -5,7 +5,10 @@ import { Building2, Check, ChevronDown, Search, ShieldCheck } from "lucide-react
 import { TopNav } from "@/components/layout/TopNav";
 import { CapacityHeartbeat } from "@/components/hospital/CapacityHeartbeat";
 import { StandardsModal } from "@/components/hospital/StandardsModal";
-import { TraumaBriefCard } from "@/components/hospital/TraumaBriefCard";
+import {
+  TraumaBriefCard,
+  type DiversionReason,
+} from "@/components/hospital/TraumaBriefCard";
 import {
   mergeAllHospitals,
   NH16_DEFAULT_CRASH_PIN,
@@ -20,7 +23,10 @@ import {
 } from "@/lib/firebase/repository";
 import { calculateSurvivalRouting } from "@/lib/routing/survivalEngine";
 import { buildEdarPreReport } from "@/lib/standards/edarBuilder";
-import { buildFhirR4Bundle } from "@/lib/standards/fhirBuilder";
+import {
+  buildFhirR4Bundle,
+  buildTms2TreatmentId,
+} from "@/lib/standards/fhirBuilder";
 import type { HospitalLiveStatus, IncidentRecord } from "@/lib/types/domain";
 
 export default function HospitalPage() {
@@ -181,12 +187,33 @@ export default function HospitalPage() {
   };
 
   const handleAcceptArrival = async (inc: IncidentRecord) => {
-    await patchIncident(inc.id, { status: "ARRIVED" });
+    const tms2TreatmentId = buildTms2TreatmentId(inc);
+    await patchIncident(inc.id, {
+      status: "ARRIVED",
+      hospitalAckStatus: "ACCEPTED",
+      hospitalAckAt: Date.now(),
+      tms2TreatmentId,
+    });
+    const decrementedBeds = Math.max(
+      0,
+      selectedHospital.liveStatus.availableTraumaBeds - inc.triage.victimCount
+    );
+    await handleStatusUpdate({
+      ...selectedHospital.liveStatus,
+      availableTraumaBeds: decrementedBeds,
+      lastHeartbeatAt: Date.now(),
+      updatedBy: "er-accept-arrival",
+    });
   };
 
-  const handleRedirectNextBest = async (inc: IncidentRecord) => {
+  const handleRedirectWithReason = async (
+    inc: IncidentRecord,
+    targetHospitalId: string,
+    reason: DiversionReason
+  ) => {
+    const target = mergedHospitals.find((h) => h.id === targetHospitalId);
+    if (!target) return;
     const candidates = mergedHospitals.filter((h) => h.id !== selectedHospital.id);
-    if (candidates.length === 0) return;
     const routed = calculateSurvivalRouting(
       inc.lat,
       inc.lon,
@@ -194,18 +221,49 @@ export default function HospitalPage() {
       candidates,
       { weather: "CLEAR", timeOfDay: "DAY" }
     );
-    const target = routed.optimal.hospital;
+    const targetEval =
+      routed.rankedHospitals.find((r) => r.hospital.id === targetHospitalId) ??
+      routed.optimal;
+
     await patchIncident(inc.id, {
       status: "DISPATCHED",
+      hospitalAckStatus: "REDIRECTED",
+      redirectedFrom: selectedHospital.id,
+      redirectReason: reason,
+      redirectedAt: Date.now(),
       assignedHospitalId: target.id,
       assignedHospitalName: target.name,
-      etaMinutes: Number(routed.optimal.effectiveDriveMin.toFixed(1)),
-      tDefMinutes: Number(routed.optimal.tDefMin.toFixed(1)),
-      survivalScore: Number(routed.optimal.survivalScore.toFixed(4)),
+      etaMinutes: Number(targetEval.effectiveDriveMin.toFixed(1)),
+      tDefMinutes: Number(targetEval.tDefMin.toFixed(1)),
+      survivalScore: Number(targetEval.survivalScore.toFixed(4)),
       fhirBundle: buildFhirR4Bundle(inc, target) as unknown as Record<string, unknown>,
       edarPreReport: buildEdarPreReport(inc, target) as unknown as Record<string, unknown>,
     });
   };
+
+  const handleToggleChecklist = async (
+    inc: IncidentRecord,
+    itemKey: string,
+    nextVal: boolean
+  ) => {
+    const updated = { ...(inc.erStandbyChecklist ?? {}), [itemKey]: nextVal };
+    await patchIncident(inc.id, { erStandbyChecklist: updated });
+  };
+
+  const handleConfirmPoliceEdar = async (inc: IncidentRecord) => {
+    await patchIncident(inc.id, { edarPoliceConfirmedAt: Date.now() });
+  };
+
+  const otherActiveIncidents = useMemo(
+    () =>
+      incidents.filter(
+        (i) =>
+          i.assignedHospitalId &&
+          i.assignedHospitalId !== selectedHospital.id &&
+          i.status !== "CLOSED"
+      ),
+    [incidents, selectedHospital.id]
+  );
 
   return (
     <div className="min-h-[100dvh] bg-[#09090B] text-[#FAFAFA]">
@@ -389,49 +447,85 @@ export default function HospitalPage() {
                   Dispatched units stream live pre-arrival briefs, trauma standby
                   checklists, and HL7 FHIR R4 bundles directly into this board.
                 </p>
+                {otherActiveIncidents.length > 0 && (
+                  <div className="mt-1 flex flex-wrap items-center justify-center gap-2 rounded-md border border-[#27272A] bg-[#09090B] px-3 py-2 text-[11px] text-[#D4D4D8]">
+                    <span>Active Corridor Watch:</span>
+                    {otherActiveIncidents.slice(0, 3).map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          if (item.assignedHospitalId) {
+                            setSelectedHospitalId(item.assignedHospitalId);
+                          }
+                        }}
+                        className="rounded border border-[#3F3F46] bg-[#18181B] px-2 py-0.5 font-mono-data text-[10px] font-semibold text-[#FAFAFA] hover:bg-[#27272A]"
+                      >
+                        Switch to {item.assignedHospitalName ?? item.assignedHospitalId} ({item.id})
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <button
                   type="button"
                   disabled={simulating}
                   onClick={handleSimulateInbound}
                   className="mt-1 inline-flex h-8 items-center rounded-md border border-[#27272A] bg-[#18181B] px-3 text-[11px] font-medium text-[#FAFAFA] transition-colors hover:border-[#3F3F46] disabled:opacity-50"
                 >
-                  {simulating ? "Simulating..." : "Simulate Inbound Brief"}
+                  {simulating
+                    ? "Loading..."
+                    : "Load NH-16 Reference Pre-Alert (AIIMS BBSR)"}
                 </button>
               </div>
             </div>
           ) : (
             <div className="space-y-3">
-              {incomingIncidents.map((inc) => (
-                <TraumaBriefCard
-                  key={inc.id}
-                  incident={inc}
-                  onAccept={() => handleAcceptArrival(inc)}
-                  onRedirect={() => handleRedirectNextBest(inc)}
-                  onInspectFhir={() =>
-                    setModalState({
-                      open: true,
-                      title: `HL7 FHIR R4 Message Bundle (${inc.id})`,
-                      subtitle:
-                        "Anonymous trauma ID, Encounter, clinical Observations, and STAT ServiceRequests.",
-                      filename: `fhir-${inc.id.toLowerCase()}.json`,
-                      payload:
-                        inc.fhirBundle ?? buildFhirR4Bundle(inc, selectedHospital),
-                    })
-                  }
-                  onInspectEdar={() =>
-                    setModalState({
-                      open: true,
-                      title: `eDAR Police Pre-Report (${inc.id})`,
-                      subtitle:
-                        "Structured crash pre-report with DPDP Act 2023 Section 7(f) metadata.",
-                      filename: `edar-${inc.id.toLowerCase()}.json`,
-                      payload:
-                        inc.edarPreReport ??
-                        buildEdarPreReport(inc, selectedHospital),
-                    })
-                  }
-                />
-              ))}
+              {incomingIncidents.map((inc) => {
+                const alternates = calculateSurvivalRouting(
+                  inc.lat,
+                  inc.lon,
+                  inc.triage,
+                  mergedHospitals.filter((h) => h.id !== selectedHospital.id),
+                  { weather: "CLEAR", timeOfDay: "DAY" }
+                ).rankedHospitals;
+
+                return (
+                  <TraumaBriefCard
+                    key={inc.id}
+                    incident={inc}
+                    hospital={selectedHospital}
+                    alternateOptions={alternates}
+                    onAccept={() => handleAcceptArrival(inc)}
+                    onRedirectWithReason={(targetId, reason) =>
+                      handleRedirectWithReason(inc, targetId, reason)
+                    }
+                    onToggleChecklist={(key, nextVal) =>
+                      handleToggleChecklist(inc, key, nextVal)
+                    }
+                    onConfirmPoliceEdar={() => handleConfirmPoliceEdar(inc)}
+                    onInspectFhir={() =>
+                      setModalState({
+                        open: true,
+                        title: `HL7 FHIR R4 Document Bundle (${inc.id})`,
+                        subtitle:
+                          "NRCeS ABDM IG v6.5.0 Composition, anonymous Patient, Encounter, LOINC/SNOMED Observations, and STAT ServiceRequests.",
+                        filename: `prana-fhir-r4-${inc.id.toLowerCase()}.json`,
+                        payload: buildFhirR4Bundle(inc, selectedHospital),
+                      })
+                    }
+                    onInspectEdar={() =>
+                      setModalState({
+                        open: true,
+                        title: `Police eDAR Pre-Report (${inc.id})`,
+                        subtitle:
+                          "MoRTH-eDAR-PreReport-v1.0 with PM-RAHAT clocks and DPDP Act 2023 Section 7(f) metadata.",
+                        filename: `prana-edar-${inc.id.toLowerCase()}.json`,
+                        payload: buildEdarPreReport(inc, selectedHospital),
+                      })
+                    }
+                  />
+                );
+              })}
             </div>
           )}
         </section>

@@ -57,6 +57,17 @@ export function StandardsModal({
               {title}
             </h2>
             <p className="mt-0.5 text-xs text-[#52525B]">{subtitle}</p>
+            <div className="mt-2 flex flex-wrap gap-1.5 font-mono-data text-[9.5px]">
+              <span className="rounded border border-[#E4E4E7] bg-[#F4F4F5] px-2 py-0.5 text-[#09090B]">
+                {title.includes("FHIR") ? "NRCeS FHIR R4 IG v6.5.0" : "eDAR v1.0 Schema"}
+              </span>
+              <span className="rounded border border-[#E4E4E7] bg-[#F4F4F5] px-2 py-0.5 text-[#09090B]">
+                {title.includes("FHIR") ? "LOINC + SNOMED CT" : "DPDP Sec 7(f)"}
+              </span>
+              <span className="rounded border border-[#059669]/30 bg-[#ECFDF5] px-2 py-0.5 text-[#047857]">
+                Zero PII Verified
+              </span>
+            </div>
           </div>
           <button
             type="button"

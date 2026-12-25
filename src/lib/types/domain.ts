@@ -178,6 +178,16 @@ export interface IncidentRecord {
   survivalScore?: number;
   dispatchedAt?: number;
   pmRahatWindowHours?: 24 | 48;
+  hospitalAckStatus?: "PENDING" | "ACCEPTED" | "REDIRECTED";
+  hospitalAckAt?: number;
+  tms2TreatmentId?: string;
+  edarPoliceConfirmedAt?: number;
+  redirectedFrom?: string;
+  redirectReason?: string;
+  redirectedAt?: number;
+  erStandbyChecklist?: Record<string, boolean>;
+  transferType?: "PRIMARY" | "SECONDARY_IHT";
+  ingestChannel?: "ONLINE_PWA" | "OFFLINE_SMS" | "SMS_GATEWAY";
   fhirBundle?: Record<string, unknown>;
   edarPreReport?: Record<string, unknown>;
   notes?: string;

@@ -9,16 +9,38 @@ import type { IncidentRecord, MergedHospital } from "@/lib/types/domain";
 export interface FhirBundle {
   resourceType: "Bundle";
   id: string;
+  identifier: {
+    system: string;
+    value: string;
+  };
   meta: {
     lastUpdated: string;
     profile: string[];
   };
-  type: "message";
+  type: "document";
   timestamp: string;
+  extension: Array<{
+    url: string;
+    valueString: string;
+  }>;
   entry: Array<{
     fullUrl: string;
     resource: Record<string, unknown>;
   }>;
+}
+
+const AVPU_SNOMED_MAP = [
+  { code: "248234008", display: "Mentally alert" },
+  { code: "300202002", display: "Responds to voice" },
+  { code: "450847001", display: "Responds to painful stimuli" },
+  { code: "422768004", display: "Unresponsive" },
+] as const;
+
+export function buildTms2TreatmentId(incident: IncidentRecord): string {
+  if (incident.tms2TreatmentId) return incident.tms2TreatmentId;
+  const d = new Date(incident.createdAt);
+  const yyyymmdd = `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}`;
+  return `TMS2-OD-${yyyymmdd}-${incident.id}`;
 }
 
 export function buildFhirR4Bundle(
@@ -27,124 +49,83 @@ export function buildFhirR4Bundle(
 ): FhirBundle {
   const isoTime = new Date(incident.createdAt).toISOString();
   const profile = classifyTraumaProfile(incident.triage);
-  const anonPatientId = `anon-${incident.id.toLowerCase()}`;
-  const encounterId = `enc-${incident.id.toLowerCase()}`;
-  const messageHeaderId = `msg-${incident.id.toLowerCase()}`;
+  const idLower = incident.id.toLowerCase();
+  const anonPatientId = `anon-${idLower}`;
+  const encounterId = `enc-${idLower}`;
+  const compositionId = `comp-${idLower}`;
+  const isManual =
+    incident.classifierConfidence === 255 ||
+    (incident.peakImpactG10 === null &&
+      incident.deltaVKmh === null &&
+      incident.tiltDeg === null);
+  const avpuSnomed = AVPU_SNOMED_MAP[incident.triage.avpu] ?? AVPU_SNOMED_MAP[0];
 
-  const standbyOrders: Array<{ code: string; display: string }> = [
-    { code: "ER-RESUS", display: "Trauma Resuscitation Bay Standby" },
-  ];
-  if (
-    incident.triage.headInjury >= 1 ||
-    incident.triage.avpu >= 2 ||
-    incident.triage.unconscious
-  ) {
-    standbyOrders.push({ code: "CT-HEAD", display: "24x7 Non-Contrast CT Head Standby" });
+  const standbyOrders: Array<{ code: string; display: string }> = [];
+  if (profile.key === "HEAD_NEURO" || incident.triage.headInjury >= 1) {
+    standbyOrders.push({
+      code: "303653007",
+      display: "Computed tomography of head (CT Scan Standby)",
+    });
   }
-  if (incident.triage.headInjury === 2 || incident.triage.avpu >= 2) {
-    standbyOrders.push({ code: "NEURO-CONSULT", display: "Neurosurgery On-Call Alert" });
-  }
-  if (incident.triage.bleeding >= 2) {
-    standbyOrders.push({ code: "BLOOD-MTP", display: "Blood Bank Massive Transfusion Standby" });
+  if (profile.key === "HEMORRHAGE" || incident.triage.bleeding >= 2) {
+    standbyOrders.push({
+      code: "116859006",
+      display: "Transfusion of blood product (Blood Bank / MTP Standby)",
+    });
   }
   if (incident.triage.airwayCompromise || incident.triage.unconscious) {
-    standbyOrders.push({ code: "AIRWAY-CART", display: "Difficult Airway Cart & Intubation Team" });
+    standbyOrders.push({
+      code: "230040009",
+      display: "Airway management procedure (Advanced Airway Cart)",
+    });
   }
 
-  const entries: FhirBundle["entry"] = [
+  const observationEntries: FhirBundle["entry"] = [
     {
-      fullUrl: `urn:uuid:${messageHeaderId}`,
-      resource: {
-        resourceType: "MessageHeader",
-        id: messageHeaderId,
-        eventCoding: {
-          system: "https://pranatpl.health.gov.in/fhir/events",
-          code: "pre-hospital-trauma-alert",
-          display: "Pre-Hospital Trauma Pre-Alert",
-        },
-        source: {
-          name: "PranaTPL Dispatch Engine",
-          endpoint: "https://pranatpl.health.gov.in/dispatch",
-        },
-        destination: hospital
-          ? [
-              {
-                name: hospital.name,
-                endpoint: `urn:hospital:${hospital.id}`,
-              },
-            ]
-          : [],
-        focus: [{ reference: `Encounter/${encounterId}` }],
-      },
-    },
-    {
-      fullUrl: `urn:uuid:${anonPatientId}`,
-      resource: {
-        resourceType: "Patient",
-        id: anonPatientId,
-        identifier: [
-          {
-            system: "https://pranatpl.health.gov.in/trauma-id",
-            value: incident.id,
-          },
-        ],
-        active: true,
-        name: [{ use: "anonymous", text: `Anonymous Trauma Victim (${incident.id})` }],
-        meta: {
-          tag: [
-            {
-              system: "https://pranatpl.health.gov.in/legal-basis",
-              code: "DPDP-2023-SEC-7F",
-              display: "DPDP Act 2023 Section 7(f) - Medical Emergency (No Aadhaar/PII)",
-            },
-          ],
-        },
-      },
-    },
-    {
-      fullUrl: `urn:uuid:${encounterId}`,
-      resource: {
-        resourceType: "Encounter",
-        id: encounterId,
-        status: incident.status === "DISPATCHED" ? "in-progress" : "planned",
-        class: {
-          system: "http://terminology.hl7.org/CodeSystem/v3-ActCode",
-          code: "EMER",
-          display: "emergency",
-        },
-        priority: {
-          text: profile.label,
-        },
-        subject: { reference: `Patient/${anonPatientId}` },
-        period: { start: isoTime },
-        serviceProvider: hospital
-          ? { reference: `Organization/${hospital.id}`, display: hospital.name }
-          : undefined,
-      },
-    },
-    {
-      fullUrl: `urn:uuid:obs-avpu-${incident.id.toLowerCase()}`,
+      fullUrl: `urn:uuid:obs-avpu-${idLower}`,
       resource: {
         resourceType: "Observation",
-        id: `obs-avpu-${incident.id.toLowerCase()}`,
+        id: `obs-avpu-${idLower}`,
         status: "final",
         code: {
-          coding: [{ system: "http://loinc.org", code: "11454-6", display: "AVPU Consciousness" }],
+          coding: [
+            {
+              system: "http://loinc.org",
+              code: "80341-1",
+              display: "Consciousness level (AVPU)",
+            },
+          ],
           text: "AVPU Consciousness Scale",
         },
         subject: { reference: `Patient/${anonPatientId}` },
         encounter: { reference: `Encounter/${encounterId}` },
         effectiveDateTime: isoTime,
-        valueString: AVPU_LABELS[incident.triage.avpu],
+        valueCodeableConcept: {
+          coding: [
+            {
+              system: "http://snomed.info/sct",
+              code: avpuSnomed.code,
+              display: avpuSnomed.display,
+            },
+          ],
+          text: AVPU_LABELS[incident.triage.avpu],
+        },
       },
     },
     {
-      fullUrl: `urn:uuid:obs-bleeding-${incident.id.toLowerCase()}`,
+      fullUrl: `urn:uuid:obs-bleeding-${idLower}`,
       resource: {
         resourceType: "Observation",
-        id: `obs-bleeding-${incident.id.toLowerCase()}`,
+        id: `obs-bleeding-${idLower}`,
         status: "final",
         code: {
+          coding: [
+            {
+              system: "http://snomed.info/sct",
+              code: "131148009",
+              display: "Bleeding (Hemorrhage Severity)",
+            },
+          ],
           text: "Active Hemorrhage Severity",
         },
         subject: { reference: `Patient/${anonPatientId}` },
@@ -154,13 +135,20 @@ export function buildFhirR4Bundle(
       },
     },
     {
-      fullUrl: `urn:uuid:obs-head-${incident.id.toLowerCase()}`,
+      fullUrl: `urn:uuid:obs-head-${idLower}`,
       resource: {
         resourceType: "Observation",
-        id: `obs-head-${incident.id.toLowerCase()}`,
+        id: `obs-head-${idLower}`,
         status: "final",
         code: {
-          text: "Head / Spine Injury Assessment",
+          coding: [
+            {
+              system: "http://snomed.info/sct",
+              code: "82271004",
+              display: "Injury of head",
+            },
+          ],
+          text: "Suspected Head / Spine Trauma",
         },
         subject: { reference: `Patient/${anonPatientId}` },
         encounter: { reference: `Encounter/${encounterId}` },
@@ -169,13 +157,42 @@ export function buildFhirR4Bundle(
       },
     },
     {
-      fullUrl: `urn:uuid:obs-helmet-${incident.id.toLowerCase()}`,
+      fullUrl: `urn:uuid:obs-airway-${idLower}`,
       resource: {
         resourceType: "Observation",
-        id: `obs-helmet-${incident.id.toLowerCase()}`,
+        id: `obs-airway-${idLower}`,
         status: "final",
         code: {
-          text: "Helmet Protection Status",
+          coding: [
+            {
+              system: "http://snomed.info/sct",
+              code: "267036007",
+              display: "Dyspnea / Airway Compromise",
+            },
+          ],
+          text: "Airway Compromise",
+        },
+        subject: { reference: `Patient/${anonPatientId}` },
+        encounter: { reference: `Encounter/${encounterId}` },
+        effectiveDateTime: isoTime,
+        valueBoolean: incident.triage.airwayCompromise,
+      },
+    },
+    {
+      fullUrl: `urn:uuid:obs-helmet-${idLower}`,
+      resource: {
+        resourceType: "Observation",
+        id: `obs-helmet-${idLower}`,
+        status: "final",
+        code: {
+          coding: [
+            {
+              system: "http://loinc.org",
+              code: "74205-6",
+              display: "Helmet worn during crash",
+            },
+          ],
+          text: "Helmet Status",
         },
         subject: { reference: `Patient/${anonPatientId}` },
         encounter: { reference: `Encounter/${encounterId}` },
@@ -184,13 +201,13 @@ export function buildFhirR4Bundle(
       },
     },
     {
-      fullUrl: `urn:uuid:obs-gps-${incident.id.toLowerCase()}`,
+      fullUrl: `urn:uuid:obs-gnss-${idLower}`,
       resource: {
         resourceType: "Observation",
-        id: `obs-gps-${incident.id.toLowerCase()}`,
+        id: `obs-gnss-${idLower}`,
         status: "final",
         code: {
-          text: "Crash Site GPS Coordinates",
+          text: "Incident GNSS Coordinates",
         },
         subject: { reference: `Patient/${anonPatientId}` },
         encounter: { reference: `Encounter/${encounterId}` },
@@ -207,11 +224,59 @@ export function buildFhirR4Bundle(
         ],
       },
     },
+    {
+      fullUrl: `urn:uuid:obs-kinematics-${idLower}`,
+      resource: isManual
+        ? {
+            resourceType: "Observation",
+            id: `obs-kinematics-${idLower}`,
+            status: "final",
+            code: { text: "Crash Kinematics (peakG, deltaV, tiltDeg)" },
+            subject: { reference: `Patient/${anonPatientId}` },
+            encounter: { reference: `Encounter/${encounterId}` },
+            effectiveDateTime: isoTime,
+            dataAbsentReason: {
+              coding: [
+                {
+                  system: "http://terminology.hl7.org/CodeSystem/data-absent-reason",
+                  code: "not-performed",
+                  display: "Not Performed (Manual Bystander Entry)",
+                },
+              ],
+            },
+          }
+        : {
+            resourceType: "Observation",
+            id: `obs-kinematics-${idLower}`,
+            status: "final",
+            code: { text: "Crash Kinematics (peakG, deltaV, tiltDeg)" },
+            subject: { reference: `Patient/${anonPatientId}` },
+            encounter: { reference: `Encounter/${encounterId}` },
+            effectiveDateTime: isoTime,
+            component: [
+              {
+                code: { text: "peakG" },
+                valueQuantity: {
+                  value: Number(((incident.peakImpactG10 ?? 0) / 10).toFixed(1)),
+                  unit: "g",
+                },
+              },
+              {
+                code: { text: "deltaV" },
+                valueQuantity: { value: incident.deltaVKmh ?? 0, unit: "km/h" },
+              },
+              {
+                code: { text: "tiltDeg" },
+                valueQuantity: { value: incident.tiltDeg ?? 0, unit: "deg" },
+              },
+            ],
+          },
+    },
   ];
 
-  standbyOrders.forEach((order, idx) => {
-    const id = `req-${incident.id.toLowerCase()}-${idx + 1}`;
-    entries.push({
+  const requestEntries: FhirBundle["entry"] = standbyOrders.map((order, idx) => {
+    const id = `req-${idLower}-${idx + 1}`;
+    return {
       fullUrl: `urn:uuid:${id}`,
       resource: {
         resourceType: "ServiceRequest",
@@ -222,7 +287,7 @@ export function buildFhirR4Bundle(
         code: {
           coding: [
             {
-              system: "https://pranatpl.health.gov.in/fhir/standby",
+              system: "http://snomed.info/sct",
               code: order.code,
               display: order.display,
             },
@@ -233,18 +298,134 @@ export function buildFhirR4Bundle(
         encounter: { reference: `Encounter/${encounterId}` },
         authoredOn: isoTime,
       },
-    });
+    };
   });
+
+  const compositionEntry: FhirBundle["entry"][number] = {
+    fullUrl: `urn:uuid:${compositionId}`,
+    resource: {
+      resourceType: "Composition",
+      id: compositionId,
+      meta: {
+        profile: ["https://nrces.in/ndhm/fhir/r4/StructureDefinition/OPConsultRecord"],
+      },
+      status: "final",
+      type: {
+        coding: [
+          {
+            system: "http://snomed.info/sct",
+            code: "371530004",
+            display: "Clinical consultation report",
+          },
+        ],
+        text: "Pre-Hospital Trauma Pre-Arrival Brief",
+      },
+      subject: { reference: `Patient/${anonPatientId}` },
+      encounter: { reference: `Encounter/${encounterId}` },
+      date: isoTime,
+      title: `PranaTPL Trauma Pre-Arrival Brief (${incident.id})`,
+      section: [
+        {
+          title: "Pre-Hospital Observations",
+          entry: observationEntries.map((e) => ({
+            reference: e.fullUrl,
+          })),
+        },
+        {
+          title: "ER Standby Service Requests",
+          entry: requestEntries.map((e) => ({
+            reference: e.fullUrl,
+          })),
+        },
+      ],
+    },
+  };
+
+  const patientEntry: FhirBundle["entry"][number] = {
+    fullUrl: `urn:uuid:${anonPatientId}`,
+    resource: {
+      resourceType: "Patient",
+      id: anonPatientId,
+      identifier: [
+        {
+          system: "https://pranatpl.odisha.gov.in/trauma-id",
+          value: `PRANA-TRAUMA-${incident.id}`,
+        },
+      ],
+      active: true,
+      name: [{ text: "Anonymous Trauma Patient" }],
+      abhaAddress: null,
+      meta: {
+        tag: [
+          {
+            system: "https://pranatpl.odisha.gov.in/legal-basis",
+            code: "DPDP-2023-SEC-7F",
+            display: "DPDP Act 2023 Section 7(f) - Medical Emergency (Zero PII)",
+          },
+        ],
+      },
+    },
+  };
+
+  const encounterEntry: FhirBundle["entry"][number] = {
+    fullUrl: `urn:uuid:${encounterId}`,
+    resource: {
+      resourceType: "Encounter",
+      id: encounterId,
+      status:
+        incident.hospitalAckStatus === "ACCEPTED" || incident.status === "ARRIVED"
+          ? "arrived"
+          : "planned",
+      class: {
+        system: "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        code: "EMER",
+        display: "emergency",
+      },
+      priority: { text: profile.label },
+      subject: { reference: `Patient/${anonPatientId}` },
+      period: { start: isoTime },
+      serviceProvider: hospital
+        ? {
+            reference: `Organization/hfr-${hospital.id}`,
+            display: hospital.name,
+          }
+        : undefined,
+    },
+  };
 
   return {
     resourceType: "Bundle",
-    id: `bundle-${incident.id.toLowerCase()}`,
+    id: `bundle-${idLower}`,
+    identifier: {
+      system: "https://pranatpl.odisha.gov.in/incident",
+      value: `PRANA-${incident.id}`,
+    },
     meta: {
       lastUpdated: isoTime,
-      profile: ["http://hl7.org/fhir/R4/StructureDefinition/Bundle"],
+      profile: ["https://nrces.in/ndhm/fhir/r4/StructureDefinition/DocumentBundle"],
     },
-    type: "message",
+    type: "document",
     timestamp: isoTime,
-    entry: entries,
+    extension: [
+      {
+        url: "https://pranatpl.odisha.gov.in/fhir/StructureDefinition/abdm-readiness",
+        valueString: "ABDM M1 (ABHA/HFR) Ready",
+      },
+      {
+        url: "https://pranatpl.odisha.gov.in/fhir/StructureDefinition/abdm-ig-version",
+        valueString: "M2 (HIP NRCeS FHIR R4 IG v6.5.0)",
+      },
+      {
+        url: "https://pranatpl.odisha.gov.in/fhir/StructureDefinition/encryption-boundary",
+        valueString: "Fidelius ECDH Encryption Boundary",
+      },
+    ],
+    entry: [
+      compositionEntry,
+      patientEntry,
+      encounterEntry,
+      ...observationEntries,
+      ...requestEntries,
+    ],
   };
 }
