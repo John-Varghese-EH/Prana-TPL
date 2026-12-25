@@ -174,13 +174,13 @@ export function RouteInspector({
         {/* Ambulance & PM-RAHAT */}
         <div className="p-4">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[#FAFAFA]">
-              <Ambulance className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
-              {routing.ambulanceLabel}
+            <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-[#FAFAFA]">
+              <Ambulance className="h-3.5 w-3.5 shrink-0 text-[#71717A]" strokeWidth={1.75} />
+              <span className="truncate">{routing.ambulanceLabel}</span>
             </div>
             {optimal.hospital.pmRahatEmpaneled && (
-              <span className="inline-flex items-center gap-1 rounded border border-[#27272A] bg-[#18181B] px-1.5 py-0.5 font-mono-data text-[9px] text-[#10B981]">
-                <ShieldCheck className="h-2.5 w-2.5" strokeWidth={1.75} />
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-[#27272A] bg-[#18181B] px-1.5 py-0.5 font-mono-data text-[9px] text-[#10B981]">
+                <ShieldCheck className="h-2.5 w-2.5 shrink-0" strokeWidth={1.75} />
                 PM-RAHAT
               </span>
             )}
@@ -201,9 +201,9 @@ export function RouteInspector({
                 <tr>
                   <th className="px-4 py-1.5 font-medium">Facility</th>
                   <th className="px-1.5 py-1.5 text-right font-medium">Drive</th>
-                  <th className="px-1.5 py-1.5 text-right font-medium">Q</th>
-                  <th className="px-1.5 py-1.5 text-right font-medium">Xfer</th>
-                  <th className="px-4 py-1.5 text-right font-medium">S</th>
+                  <th className="px-1.5 py-1.5 text-right font-medium">Wait</th>
+                  <th className="px-1.5 py-1.5 text-right font-medium">Transfer</th>
+                  <th className="px-4 py-1.5 text-right font-medium">Survival</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#27272A]">

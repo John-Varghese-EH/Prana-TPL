@@ -71,7 +71,7 @@ export const TRIAGE_I18N: Record<LanguageCode, TriageStrings> = {
     locationLabel: "GPS Position",
     pinNh16: "Set Highway Bypass Pin",
     refreshGps: "Refresh GPS",
-    offlineToggleLabel: "Test 4G Data Loss (Offline SMS Mode)",
+    offlineToggleLabel: "Simulate No Internet (SMS Backup)",
     onlineLabel: "DATA ONLINE",
     offlineLabel: "SMS FAILOVER",
     sections: {
