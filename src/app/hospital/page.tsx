@@ -8,10 +8,12 @@ import { StandardsModal } from "@/components/hospital/StandardsModal";
 import { TraumaBriefCard } from "@/components/hospital/TraumaBriefCard";
 import { mergeAllHospitals, NH16_HOSPITALS } from "@/lib/data/nh16Hospitals";
 import {
+  patchIncident,
   subscribeHospitalStatuses,
   subscribeIncidents,
   upsertHospitalStatus,
 } from "@/lib/firebase/repository";
+import { calculateSurvivalRouting } from "@/lib/routing/survivalEngine";
 import { buildEdarPreReport } from "@/lib/standards/edarBuilder";
 import { buildFhirR4Bundle } from "@/lib/standards/fhirBuilder";
 import type { HospitalLiveStatus, IncidentRecord } from "@/lib/types/domain";
@@ -76,8 +78,35 @@ export default function HospitalPage() {
     }
   };
 
+  const handleAcceptArrival = async (inc: IncidentRecord) => {
+    await patchIncident(inc.id, { status: "ARRIVED" });
+  };
+
+  const handleRedirectNextBest = async (inc: IncidentRecord) => {
+    const candidates = mergedHospitals.filter((h) => h.id !== selectedHospital.id);
+    if (candidates.length === 0) return;
+    const routed = calculateSurvivalRouting(
+      inc.lat,
+      inc.lon,
+      inc.triage,
+      candidates,
+      { weather: "CLEAR", timeOfDay: "DAY" }
+    );
+    const target = routed.optimal.hospital;
+    await patchIncident(inc.id, {
+      status: "DISPATCHED",
+      assignedHospitalId: target.id,
+      assignedHospitalName: target.name,
+      etaMinutes: Number(routed.optimal.effectiveDriveMin.toFixed(1)),
+      tDefMinutes: Number(routed.optimal.tDefMin.toFixed(1)),
+      survivalScore: Number(routed.optimal.survivalScore.toFixed(4)),
+      fhirBundle: buildFhirR4Bundle(inc, target) as unknown as Record<string, unknown>,
+      edarPreReport: buildEdarPreReport(inc, target) as unknown as Record<string, unknown>,
+    });
+  };
+
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#09090B]">
+    <div className="min-h-[100dvh] bg-[#F2F2F7] text-[#09090B]">
       <TopNav variant="light" />
 
       <main className="mx-auto max-w-5xl px-4 py-6">
@@ -131,6 +160,28 @@ export default function HospitalPage() {
         </div>
 
         <div className="mt-5 space-y-5">
+          {selectedHospital.isStale && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D97706]/35 bg-[#FFFBEB] px-4 py-3 text-xs text-[#92400E]">
+              <span>
+                <strong>Capacity Watchdog:</strong> No heartbeat received for over 4
+                hours. Dispatch routing marks this facility stale until refreshed.
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  handleStatusUpdate({
+                    ...selectedHospital.liveStatus,
+                    lastHeartbeatAt: Date.now(),
+                    updatedBy: "watchdog-ping",
+                  })
+                }
+                className="prana-press rounded-full bg-[#D97706] px-3.5 py-1.5 font-semibold text-white hover:bg-[#B45309]"
+              >
+                Ping Heartbeat Now
+              </button>
+            </div>
+          )}
+
           <CapacityHeartbeat
             hospital={selectedHospital}
             saving={saving}
@@ -163,6 +214,8 @@ export default function HospitalPage() {
                   <TraumaBriefCard
                     key={inc.id}
                     incident={inc}
+                    onAccept={() => handleAcceptArrival(inc)}
+                    onRedirect={() => handleRedirectNextBest(inc)}
                     onInspectFhir={() =>
                       setModalState({
                         open: true,

@@ -108,10 +108,40 @@ export async function flushOfflineQueue(): Promise<number> {
   return flushed;
 }
 
+const STATUS_RANK: Record<IncidentRecord["status"], number> = {
+  NEW: 0,
+  TRIAGED: 1,
+  DISPATCHED: 2,
+  ARRIVED: 3,
+  CLOSED: 4,
+};
+
+/**
+ * Monotonic merge: prevents stale offline replays from regressing an incident
+ * that has already advanced on another device.
+ */
+function mergeMonotonic(
+  existing: IncidentRecord | undefined,
+  incoming: IncidentRecord
+): IncidentRecord {
+  if (!existing) return incoming;
+  const existingRank = STATUS_RANK[existing.status] ?? 0;
+  const incomingRank = STATUS_RANK[incoming.status] ?? 0;
+  if (existingRank > incomingRank) {
+    return existing;
+  }
+  if (existingRank === incomingRank && existing.updatedAt > incoming.updatedAt) {
+    return existing;
+  }
+  return incoming;
+}
+
 export async function upsertIncident(incident: IncidentRecord): Promise<void> {
-  // Always persist locally for instant offline resilience
+  // Always persist locally with monotonic state reconciliation
   const existing = readLocalJson<IncidentRecord[]>(LOCAL_INCIDENTS_KEY, []);
-  const next = [incident, ...existing.filter((x) => x.id !== incident.id)].sort(
+  const prev = existing.find((x) => x.id === incident.id);
+  const reconciled = mergeMonotonic(prev, incident);
+  const next = [reconciled, ...existing.filter((x) => x.id !== incident.id)].sort(
     (a, b) => b.createdAt - a.createdAt
   );
   writeLocalJson(LOCAL_INCIDENTS_KEY, next);
@@ -120,8 +150,8 @@ export async function upsertIncident(incident: IncidentRecord): Promise<void> {
   const { db } = getFirebaseClient();
   if (!db) return;
 
-  const ref = doc(db, "incidents", incident.id);
-  await setDoc(ref, incident, { merge: true });
+  const ref = doc(db, "incidents", reconciled.id);
+  await setDoc(ref, reconciled, { merge: true });
 }
 
 export async function patchIncident(

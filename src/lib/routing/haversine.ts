@@ -40,17 +40,39 @@ export function estimateBaseDriveMinutes(
   return (distanceKm / speedKmh) * 60;
 }
 
+/**
+ * Generates a smooth 15-waypoint quadratic Bezier fallback curve when
+ * OSRM is unreachable or the client is offline.
+ */
 export function buildFallbackPolyline(
   lat1: number,
   lon1: number,
   lat2: number,
   lon2: number,
-  segments: number = 10
+  waypoints: number = 15
 ): [number, number][] {
+  const count = Math.max(2, waypoints);
+  const midLat = (lat1 + lat2) / 2;
+  const midLon = (lon1 + lon2) / 2;
+  const dLat = lat2 - lat1;
+  const dLon = lon2 - lon1;
+  const chordLen = Math.hypot(dLat, dLon);
+
+  // Deterministic perpendicular offset mimicking arterial road curvature
+  const curvature = 0.14;
+  const perpLat = chordLen > 0 ? (-dLon / chordLen) * chordLen * curvature : 0;
+  const perpLon = chordLen > 0 ? (dLat / chordLen) * chordLen * curvature : 0;
+
+  const ctrlLat = midLat + perpLat;
+  const ctrlLon = midLon + perpLon;
+
   const points: [number, number][] = [];
-  for (let i = 0; i <= segments; i++) {
-    const t = i / segments;
-    points.push([lat1 + (lat2 - lat1) * t, lon1 + (lon2 - lon1) * t]);
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1);
+    const inv = 1 - t;
+    const lat = inv * inv * lat1 + 2 * inv * t * ctrlLat + t * t * lat2;
+    const lon = inv * inv * lon1 + 2 * inv * t * ctrlLon + t * t * lon2;
+    points.push([lat, lon]);
   }
   return points;
 }

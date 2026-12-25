@@ -22,6 +22,8 @@ interface TraumaBriefCardProps {
   incident: IncidentRecord;
   onInspectFhir: () => void;
   onInspectEdar: () => void;
+  onAccept?: () => void;
+  onRedirect?: () => void;
 }
 
 function formatCountdown(targetMs: number, nowMs: number): string {
@@ -36,6 +38,8 @@ export function TraumaBriefCard({
   incident,
   onInspectFhir,
   onInspectEdar,
+  onAccept,
+  onRedirect,
 }: TraumaBriefCardProps) {
   const [nowMs, setNowMs] = useState(Date.now());
   const profile = classifyTraumaProfile(incident.triage);
@@ -174,14 +178,32 @@ export function TraumaBriefCard({
           <Clock className="h-3 w-3" strokeWidth={1.75} />
           Survival S: {((incident.survivalScore ?? 0) * 100).toFixed(1)}%
         </span>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {onAccept && incident.status !== "ARRIVED" && (
+            <button
+              type="button"
+              onClick={onAccept}
+              className="prana-press inline-flex items-center gap-1 rounded-lg bg-[#059669] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#047857]"
+            >
+              Accept Arrival
+            </button>
+          )}
+          {onRedirect && incident.status !== "ARRIVED" && (
+            <button
+              type="button"
+              onClick={onRedirect}
+              className="prana-press inline-flex items-center gap-1 rounded-lg border border-[#D97706]/35 bg-[#FFFBEB] px-3 py-1.5 text-[11px] font-semibold text-[#B45309] hover:bg-[#FEF3C7]"
+            >
+              Redirect Next Best
+            </button>
+          )}
           <button
             type="button"
             onClick={onInspectFhir}
             className="prana-press inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] px-3 py-1.5 text-[11px] font-semibold text-[#09090B] hover:bg-[#FAFAFA]"
           >
             <FileJson className="h-3.5 w-3.5 text-[#2563EB]" strokeWidth={1.75} />
-            HL7 FHIR R4 Bundle
+            HL7 FHIR R4
           </button>
           <button
             type="button"
@@ -189,7 +211,7 @@ export function TraumaBriefCard({
             className="prana-press inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] px-3 py-1.5 text-[11px] font-semibold text-[#09090B] hover:bg-[#FAFAFA]"
           >
             <FileJson className="h-3.5 w-3.5 text-[#059669]" strokeWidth={1.75} />
-            eDAR Pre-Report
+            eDAR
           </button>
         </div>
       </div>

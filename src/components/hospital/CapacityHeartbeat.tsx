@@ -1,6 +1,8 @@
 "use client";
 
 import { Activity, Droplets, Minus, Plus, Scan } from "lucide-react";
+import { GlassSegmentedControl } from "@/components/controls/GlassSegmentedControl";
+import { TactileSwitch } from "@/components/controls/TactileSwitch";
 import type {
   ErCapacityStatus,
   HospitalLiveStatus,
@@ -57,78 +59,40 @@ export function CapacityHeartbeat({
         </div>
       </div>
 
-      {/* Large Segmented Status Control */}
-      <div
-        role="group"
-        aria-label="ER capacity status"
-        className="mt-4 grid grid-cols-3 gap-2.5"
-      >
-        {(
-          [
-            {
-              value: "GREEN",
-              label: "GREEN",
-              sub: "Ready (+0m)",
-              active: "border-[#059669] bg-[#ECFDF5] text-[#065F46]",
-              dot: "bg-[#059669]",
-            },
-            {
-              value: "AMBER",
-              label: "AMBER",
-              sub: "Congested (+12m)",
-              active: "border-[#D97706] bg-[#FFFBEB] text-[#92400E]",
-              dot: "bg-[#D97706]",
-            },
-            {
-              value: "RED",
-              label: "RED",
-              sub: "Diversion (+35m)",
-              active: "border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]",
-              dot: "bg-[#DC2626]",
-            },
-          ] as Array<{
-            value: ErCapacityStatus;
-            label: string;
-            sub: string;
-            active: string;
-            dot: string;
-          }>
-        ).map((opt) => {
-          const isSelected = live.status === opt.value;
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              disabled={saving}
-              onClick={() => commit({ status: opt.value })}
-              className={`prana-press flex min-h-[72px] flex-col items-center justify-center rounded-2xl border p-3 text-center ${
-                isSelected
-                  ? `${opt.active} shadow-sm`
-                  : "border-[#E4E4E7] bg-[#FAFAFA] text-[#52525B] hover:border-[#D4D4D8]"
-              }`}
-            >
-              <div className="flex items-center gap-1.5 text-sm font-semibold">
-                <span className={`h-2 w-2 rounded-full ${opt.dot}`} />
-                {opt.label}
-              </div>
-              <div className="font-mono-data mt-1 text-[10px] opacity-80">
-                {opt.sub}
-              </div>
-            </button>
-          );
-        })}
+      {/* ER capacity optical segmented switch */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/[0.06] bg-[#F7F7FA] px-4 py-3">
+        <div>
+          <div className="text-xs font-semibold text-[#09090B]">
+            ER Capacity Status
+          </div>
+          <div className="font-mono-data mt-0.5 text-[11px] text-[#52525B]">
+            {live.status === "GREEN"
+              ? "Ready (+0 min queue)"
+              : live.status === "AMBER"
+              ? "Congested (+12 min queue)"
+              : "Diversion (+35 min queue)"}
+          </div>
+        </div>
+        <GlassSegmentedControl
+          ariaLabel="ER capacity status"
+          height={38}
+          value={live.status}
+          onChange={(val) => commit({ status: val as ErCapacityStatus })}
+          options={[
+            { value: "GREEN", label: "GREEN" },
+            { value: "AMBER", label: "AMBER" },
+            { value: "RED", label: "RED" },
+          ]}
+        />
       </div>
 
-      {/* Resource Readiness Toggles + Trauma Beds */}
+      {/* Resource Readiness Switches + Trauma Beds */}
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <button
-          type="button"
-          disabled={saving}
-          onClick={() => commit({ ctOperational: !live.ctOperational })}
-          className={`prana-press flex items-center justify-between rounded-xl border p-3 text-left ${
+        <div
+          className={`flex items-center justify-between rounded-2xl border p-3 ${
             live.ctOperational
-              ? "border-[#059669]/30 bg-[#ECFDF5]"
-              : "border-[#DC2626]/30 bg-[#FEF2F2]"
+              ? "border-[#059669]/25 bg-[#ECFDF5]/70"
+              : "border-[#DC2626]/25 bg-[#FEF2F2]/70"
           }`}
         >
           <div className="flex items-center gap-2.5">
@@ -143,29 +107,25 @@ export function CapacityHeartbeat({
                 24x7 CT Scanner
               </div>
               <div className="text-[11px] text-[#52525B]">
-                {live.ctOperational ? "Operational" : "Offline / Unavailable"}
+                {live.ctOperational ? "Operational" : "Offline"}
               </div>
             </div>
           </div>
-          <span
-            className={`font-mono-data rounded-md px-2 py-0.5 text-[10px] font-semibold ${
-              live.ctOperational
-                ? "bg-[#059669] text-[#FFFFFF]"
-                : "bg-[#DC2626] text-[#FFFFFF]"
-            }`}
-          >
-            {live.ctOperational ? "ON" : "OFF"}
-          </span>
-        </button>
+          <TactileSwitch
+            checked={live.ctOperational}
+            disabled={saving}
+            onCheckedChange={(checked) => commit({ ctOperational: checked })}
+            ariaLabel="Toggle 24x7 CT scanner status"
+            accent="emerald"
+            variant="light"
+          />
+        </div>
 
-        <button
-          type="button"
-          disabled={saving}
-          onClick={() => commit({ bloodBankReady: !live.bloodBankReady })}
-          className={`prana-press flex items-center justify-between rounded-xl border p-3 text-left ${
+        <div
+          className={`flex items-center justify-between rounded-2xl border p-3 ${
             live.bloodBankReady
-              ? "border-[#059669]/30 bg-[#ECFDF5]"
-              : "border-[#DC2626]/30 bg-[#FEF2F2]"
+              ? "border-[#059669]/25 bg-[#ECFDF5]/70"
+              : "border-[#DC2626]/25 bg-[#FEF2F2]/70"
           }`}
         >
           <div className="flex items-center gap-2.5">
@@ -184,16 +144,15 @@ export function CapacityHeartbeat({
               </div>
             </div>
           </div>
-          <span
-            className={`font-mono-data rounded-md px-2 py-0.5 text-[10px] font-semibold ${
-              live.bloodBankReady
-                ? "bg-[#059669] text-[#FFFFFF]"
-                : "bg-[#DC2626] text-[#FFFFFF]"
-            }`}
-          >
-            {live.bloodBankReady ? "ON" : "OFF"}
-          </span>
-        </button>
+          <TactileSwitch
+            checked={live.bloodBankReady}
+            disabled={saving}
+            onCheckedChange={(checked) => commit({ bloodBankReady: checked })}
+            ariaLabel="Toggle blood bank readiness"
+            accent="emerald"
+            variant="light"
+          />
+        </div>
 
         <div className="flex items-center justify-between rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2.5">
           <div className="flex items-center gap-2">
@@ -239,6 +198,34 @@ export function CapacityHeartbeat({
               <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* Live Trauma Bed Availability Bar */}
+      <div className="mt-4 rounded-2xl border border-black/[0.06] bg-[#F7F7FA] px-3.5 py-2.5">
+        <div className="mb-1.5 flex items-center justify-between text-[11px]">
+          <span className="font-medium text-[#52525B]">Trauma Bed Readiness</span>
+          <span className="font-mono-data font-semibold text-[#09090B]">
+            {live.availableTraumaBeds} / {hospital.totalTraumaBeds} beds open (
+            {Math.round((live.availableTraumaBeds / Math.max(1, hospital.totalTraumaBeds)) * 100)}%)
+          </span>
+        </div>
+        <div className="h-2 w-full overflow-hidden rounded-full bg-black/[0.07]">
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${
+              live.status === "RED"
+                ? "bg-[#DC2626]"
+                : live.status === "AMBER"
+                ? "bg-[#D97706]"
+                : "bg-[#059669]"
+            }`}
+            style={{
+              width: `${Math.min(
+                100,
+                (live.availableTraumaBeds / Math.max(1, hospital.totalTraumaBeds)) * 100
+              )}%`,
+            }}
+          />
         </div>
       </div>
     </section>

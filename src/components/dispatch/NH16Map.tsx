@@ -10,6 +10,7 @@ import {
   Tooltip,
   useMap,
 } from "react-leaflet";
+import { useTheme } from "@/components/controls/ThemeProvider";
 import type { EvaluatedHospital, OsrmRouteResult } from "@/lib/types/domain";
 
 interface NH16MapProps {
@@ -55,6 +56,8 @@ export default function NH16Map({
   naiveRoute,
   optimalRoute,
 }: NH16MapProps) {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
   const optimalEntry = rankedHospitals.find((h) => h.hospital.id === optimalId);
   const naiveEntry = rankedHospitals.find((h) => h.hospital.id === naiveId);
 
@@ -85,8 +88,13 @@ export default function NH16Map({
         className="h-full w-full"
       >
         <TileLayer
+          key={isDark ? "dark" : "light"}
           attribution='&copy; OpenStreetMap contributors &copy; CARTO'
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+          url={
+            isDark
+              ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+              : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+          }
         />
 
         {optimalEntry && (

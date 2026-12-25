@@ -146,7 +146,7 @@ export default function DiagnosticsPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#09090B]">
+    <div className="min-h-[100dvh] bg-[#F2F2F7] text-[#09090B]">
       <TopNav variant="light" />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">

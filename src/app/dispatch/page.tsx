@@ -246,7 +246,7 @@ export default function DispatchPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#09090B]">
+    <div className="min-h-[100dvh] bg-[#F2F2F7] text-[#09090B]">
       <TopNav variant="light" />
 
       <main className="mx-auto max-w-[1600px] px-4 py-4">

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
+  Ambulance,
   CheckCircle2,
   Crosshair,
   MapPin,
@@ -11,6 +12,8 @@ import {
   ShieldCheck,
   WifiOff,
 } from "lucide-react";
+import { LanguagePicker } from "@/components/controls/LanguagePicker";
+import { TactileSwitch } from "@/components/controls/TactileSwitch";
 import { TopNav } from "@/components/layout/TopNav";
 import { OfflineSmsDrawer } from "@/components/triage/OfflineSmsDrawer";
 import { RahVeerReceipt } from "@/components/triage/RahVeerReceipt";
@@ -29,6 +32,10 @@ import {
   queueOfflineIncident,
   upsertIncident,
 } from "@/lib/firebase/repository";
+import {
+  classifyTraumaProfile,
+  determineAis125Ambulance,
+} from "@/lib/routing/survivalEngine";
 import { sha256SaltedHex } from "@/lib/standards/edarBuilder";
 import type {
   IncidentRecord,
@@ -70,10 +77,22 @@ export default function TriagePage() {
   const strings = TRIAGE_I18N[lang];
   const isOfflineMode = !browserOnline || simulateOffline;
 
+  const liveProfile = useMemo(() => classifyTraumaProfile(triage), [triage]);
+  const liveAmbulance = useMemo(() => determineAis125Ambulance(triage), [triage]);
+
   useEffect(() => {
     setBrowserOnline(navigator.onLine);
     setPacketTsSec(Math.floor(Date.now() / 1000));
     setIncidentNumericId(Math.floor(10000000 + Math.random() * 89999999));
+
+    try {
+      const savedLang = window.localStorage.getItem("prana_tpl_lang");
+      if (savedLang && savedLang in TRIAGE_I18N) {
+        setLang(savedLang as LanguageCode);
+      }
+    } catch {
+      // ignore storage errors
+    }
 
     const handleOnline = () => {
       setBrowserOnline(true);
@@ -92,7 +111,7 @@ export default function TriagePage() {
   const requestGps = useCallback(() => {
     setGpsError(null);
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setGpsError("Geolocation unavailable in this browser. Using NH-16 pin.");
+      setGpsError("Geolocation unavailable in this browser. Using corridor pin.");
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -103,7 +122,7 @@ export default function TriagePage() {
         setGpsSource("DEVICE_GPS");
       },
       () => {
-        setGpsError("GPS permission denied or signal weak. NH-16 pin retained.");
+        setGpsError("GPS permission denied or signal weak. Corridor pin retained.");
       },
       { enableHighAccuracy: true, timeout: 6000, maximumAge: 10000 }
     );
@@ -174,6 +193,7 @@ export default function TriagePage() {
       }
 
       setSubmittedRecord(record);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : "Failed to save triage report.");
     } finally {
@@ -203,139 +223,137 @@ export default function TriagePage() {
     return list;
   }, [strings.firstAid, triage]);
 
+  const severityTone =
+    liveProfile.key === "HEAD_NEURO"
+      ? "border-[#DC2626]/40 bg-[#DC2626]/12 text-[#FCA5A5]"
+      : liveProfile.key === "HEMORRHAGE"
+      ? "border-[#D97706]/40 bg-[#D97706]/12 text-[#FCD34D]"
+      : "border-[#059669]/40 bg-[#059669]/12 text-[#6EE7B7]";
+
   return (
-    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA]">
+    <div className="min-h-[100dvh] bg-[#070709] text-[#FAFAFA]">
       <TopNav variant="dark" />
 
-      <main className="mx-auto max-w-2xl px-4 pb-24 pt-5">
+      <main className="mx-auto max-w-2xl px-4 pb-32 pt-5">
         {/* Header & Language Switcher */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="prana-enter flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-xl font-semibold tracking-[-0.025em] text-[#FAFAFA]">
+            <h1 className="text-[22px] font-semibold tracking-[-0.03em] text-[#FAFAFA]">
               {strings.appTitle}
             </h1>
             <p className="mt-0.5 text-xs text-[#A1A1AA]">{strings.subtitle}</p>
           </div>
 
-          <div
-            role="group"
-            aria-label="Language selector"
-            className="prana-segment-rail-dark inline-flex self-start"
-          >
-            {(
-              [
-                { code: "en", label: "English" },
-                { code: "hi", label: "हिंदी" },
-                { code: "or", label: "ଓଡ଼ିଆ" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.code}
-                type="button"
-                onClick={() => setLang(opt.code)}
-                className={`prana-press px-3 py-1.5 text-xs font-medium ${
-                  lang === opt.code
-                    ? "prana-segment-active-dark"
-                    : "rounded-[9px] text-[#A1A1AA] hover:text-[#FAFAFA]"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+          <LanguagePicker
+            value={lang}
+            variant="dark"
+            onChange={(code) => {
+              setLang(code);
+              try {
+                window.localStorage.setItem("prana_tpl_lang", code);
+              } catch {
+                // ignore storage errors
+              }
+            }}
+          />
         </div>
 
-        {/* Connectivity Failover Bar */}
-        <div className="prana-card-dark mt-4 flex flex-wrap items-center justify-between gap-3 p-3.5">
-          <div className="flex items-center gap-2.5">
-            {isOfflineMode ? (
-              <WifiOff className="h-4 w-4 text-[#FBBF24]" strokeWidth={1.75} />
-            ) : (
-              <Radio className="h-4 w-4 text-[#34D399]" strokeWidth={1.75} />
-            )}
-            <div>
-              <div className="font-mono-data text-[11px] font-semibold tracking-[0.04em]">
-                {isOfflineMode ? (
-                  <span className="text-[#FBBF24]">{strings.offlineLabel}</span>
-                ) : (
-                  <span className="text-[#34D399]">{strings.onlineLabel}</span>
+        {/* Live Clinical Classification Readout */}
+        <div
+          className={`mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 ${severityTone}`}
+        >
+          <div className="flex items-center gap-2 text-xs font-semibold">
+            <Ambulance className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+            <span>{liveProfile.label}</span>
+          </div>
+          <span className="font-mono-data rounded-full bg-black/30 px-2.5 py-0.5 text-[10px] font-semibold">
+            {liveAmbulance.type === "TYPE_D_ALS" ? "TYPE D ALS" : "TYPE C BLS"} ·{" "}
+            {liveProfile.requiredCapabilities.join(" + ")}
+          </span>
+        </div>
+
+        {/* Connectivity and location controls */}
+        <div className="prana-tray-dark mt-3 space-y-1.5">
+          <div className="prana-card-dark flex flex-wrap items-center justify-between gap-3 px-3.5 py-3">
+            <div className="flex items-center gap-2.5">
+              {isOfflineMode ? (
+                <WifiOff className="h-4 w-4 text-[#FBBF24]" strokeWidth={1.75} />
+              ) : (
+                <Radio className="h-4 w-4 text-[#34D399]" strokeWidth={1.75} />
+              )}
+              <div>
+                <div className="font-mono-data text-[11px] font-semibold tracking-[0.04em]">
+                  {isOfflineMode ? (
+                    <span className="text-[#FBBF24]">{strings.offlineLabel}</span>
+                  ) : (
+                    <span className="text-[#34D399]">{strings.onlineLabel}</span>
+                  )}
+                </div>
+                <div className="text-[11px] text-[#A1A1AA]">
+                  {strings.offlineToggleLabel}
+                </div>
+              </div>
+            </div>
+
+            <TactileSwitch
+              checked={simulateOffline}
+              onCheckedChange={setSimulateOffline}
+              ariaLabel={strings.offlineToggleLabel}
+              accent="amber"
+              variant="dark"
+            />
+          </div>
+
+          <div className="prana-card-dark px-3.5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <MapPin className="h-4 w-4 text-[#3B82F6]" strokeWidth={1.75} />
+                <span className="text-xs font-semibold uppercase tracking-[0.04em] text-[#A1A1AA]">
+                  {strings.locationLabel}
+                </span>
+                <span className="rounded-md bg-white/[0.08] px-1.5 py-0.5 font-mono-data text-[10px] text-[#D4D4D8]">
+                  {gpsSource === "DEVICE_GPS" ? "GPS" : "PIN"}
+                </span>
+              </div>
+              <div className="font-mono-data text-xs text-[#FAFAFA]">
+                {lat.toFixed(5)}, {lon.toFixed(5)}
+                {gpsAccuracy !== null && (
+                  <span className="ml-2 text-[#A1A1AA]">±{gpsAccuracy}m</span>
                 )}
               </div>
-              <div className="text-[11px] text-[#A1A1AA]">
-                {strings.offlineToggleLabel}
-              </div>
             </div>
-          </div>
 
-          <button
-            type="button"
-            role="switch"
-            aria-checked={simulateOffline}
-            onClick={() => setSimulateOffline((v) => !v)}
-            className={`prana-press relative h-7 w-12 rounded-full border p-0.5 transition-colors ${
-              simulateOffline
-                ? "border-[#D97706] bg-[#D97706]"
-                : "border-[#3F3F46] bg-[#27272A]"
-            }`}
-          >
-            <span
-              className={`block h-5 w-5 rounded-full bg-[#FAFAFA] shadow transition-transform ${
-                simulateOffline ? "translate-x-5" : "translate-x-0"
-              }`}
-            />
-          </button>
-        </div>
-
-        {/* Location Bar */}
-        <div className="prana-card-dark mt-3 p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 text-[#2563EB]" strokeWidth={1.75} />
-              <span className="text-xs font-semibold uppercase tracking-[0.04em] text-[#A1A1AA]">
-                {strings.locationLabel}
-              </span>
-              <span className="rounded bg-[#27272A] px-1.5 py-0.5 font-mono-data text-[10px] text-[#D4D4D8]">
-                {gpsSource === "DEVICE_GPS" ? "GPS" : "NH-16 PIN"}
-              </span>
+            <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={requestGps}
+                className="prana-press inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.06] px-3 text-xs font-medium text-[#FAFAFA] hover:bg-white/[0.1]"
+              >
+                <Crosshair className="h-3.5 w-3.5" strokeWidth={1.75} />
+                {strings.refreshGps}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setLat(NH16_DEFAULT_CRASH_PIN.lat);
+                  setLon(NH16_DEFAULT_CRASH_PIN.lon);
+                  setGpsAccuracy(8);
+                  setGpsSource("NH16_PIN");
+                  setGpsError(null);
+                }}
+                className="prana-press inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#2563EB]/40 bg-[#2563EB]/15 px-3 text-xs font-medium text-[#93C5FD] hover:bg-[#2563EB]/25"
+              >
+                <MapPin className="h-3.5 w-3.5" strokeWidth={1.75} />
+                {strings.pinNh16} (20.1720, 85.6890)
+              </button>
             </div>
-            <div className="font-mono-data text-xs text-[#FAFAFA]">
-              {lat.toFixed(5)}, {lon.toFixed(5)}
-              {gpsAccuracy !== null && (
-                <span className="ml-2 text-[#A1A1AA]">±{gpsAccuracy}m</span>
-              )}
-            </div>
+            {gpsError && (
+              <p className="mt-2 flex items-center gap-1.5 text-[11px] text-[#FBBF24]">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                {gpsError}
+              </p>
+            )}
           </div>
-
-          <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={requestGps}
-              className="prana-press inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#3F3F46] bg-[#27272A] px-3 text-xs font-medium text-[#FAFAFA] hover:bg-[#3F3F46]"
-            >
-              <Crosshair className="h-3.5 w-3.5" strokeWidth={1.75} />
-              {strings.refreshGps}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setLat(NH16_DEFAULT_CRASH_PIN.lat);
-                setLon(NH16_DEFAULT_CRASH_PIN.lon);
-                setGpsAccuracy(8);
-                setGpsSource("NH16_PIN");
-                setGpsError(null);
-              }}
-              className="prana-press inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#2563EB]/40 bg-[#2563EB]/15 px-3 text-xs font-medium text-[#93C5FD] hover:bg-[#2563EB]/25"
-            >
-              <MapPin className="h-3.5 w-3.5" strokeWidth={1.75} />
-              {strings.pinNh16} (20.1720, 85.6890)
-            </button>
-          </div>
-          {gpsError && (
-            <p className="mt-2 flex items-center gap-1.5 text-[11px] text-[#FBBF24]">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-              {gpsError}
-            </p>
-          )}
         </div>
 
         {!submittedRecord ? (
@@ -345,13 +363,7 @@ export default function TriagePage() {
             </div>
 
             {/* Opt-in Rah-Veer Toggle */}
-            <label className="prana-card-dark mt-4 flex cursor-pointer items-start gap-3 p-3.5">
-              <input
-                type="checkbox"
-                checked={rahVeerOptIn}
-                onChange={(e) => setRahVeerOptIn(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-[#3F3F46] bg-[#09090B] accent-[#059669]"
-              />
+            <div className="prana-card-dark mt-4 flex items-center justify-between gap-3 p-3.5">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 text-sm font-semibold text-[#FAFAFA]">
                   <ShieldCheck className="h-4 w-4 text-[#34D399]" strokeWidth={1.75} />
@@ -359,7 +371,14 @@ export default function TriagePage() {
                 </div>
                 <p className="mt-0.5 text-xs text-[#A1A1AA]">{strings.rahVeerDesc}</p>
               </div>
-            </label>
+              <TactileSwitch
+                checked={rahVeerOptIn}
+                onCheckedChange={setRahVeerOptIn}
+                ariaLabel={strings.rahVeerOptIn}
+                accent="emerald"
+                variant="dark"
+              />
+            </div>
 
             {isOfflineMode && (
               <div className="mt-4">
@@ -377,24 +396,6 @@ export default function TriagePage() {
                 {submitError}
               </div>
             )}
-
-            <div className="mt-5">
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={handleSubmit}
-                className={`prana-press flex min-h-[58px] w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-semibold tracking-[-0.01em] ${
-                  isOfflineMode
-                    ? "bg-[#D97706] text-[#09090B] hover:bg-[#F59E0B]"
-                    : "bg-[#DC2626] text-[#FAFAFA] hover:bg-[#EF4444]"
-                } disabled:opacity-60`}
-              >
-                {isOfflineMode ? strings.generateSms : strings.submitOnline}
-              </button>
-              <p className="mt-2 text-center font-mono-data text-[11px] text-[#71717A]">
-                ID {livePacket.incidentId} | {livePacket.rawSms.length} chars | CRC {livePacket.crcHex}
-              </p>
-            </div>
           </>
         ) : (
           <div className="mt-4 space-y-4">
@@ -411,7 +412,10 @@ export default function TriagePage() {
                       : "Live Dispatch Alert Transmitted"}
                   </h2>
                   <p className="mt-0.5 text-xs text-[#A1A1AA]">
-                    Incident <span className="font-mono-data text-[#FAFAFA]">{submittedRecord.id}</span>{" "}
+                    Incident{" "}
+                    <span className="font-mono-data text-[#FAFAFA]">
+                      {submittedRecord.id}
+                    </span>{" "}
                     recorded at {new Date(submittedRecord.createdAt).toLocaleTimeString()}.
                   </p>
                 </div>
@@ -439,7 +443,7 @@ export default function TriagePage() {
                     className={`rounded-xl border p-3 ${
                       item.critical
                         ? "border-[#DC2626]/35 bg-[#DC2626]/10"
-                        : "border-[#27272A] bg-[#09090B]/70"
+                        : "border-white/10 bg-white/[0.03]"
                     }`}
                   >
                     <div className="text-sm font-semibold text-[#FAFAFA]">
@@ -465,7 +469,7 @@ export default function TriagePage() {
             <button
               type="button"
               onClick={resetReport}
-              className="prana-press inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[#3F3F46] bg-[#18181B] px-4 text-sm font-semibold text-[#FAFAFA] hover:bg-[#27272A]"
+              className="prana-press inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-[#1C1C21] px-4 text-sm font-semibold text-[#FAFAFA] hover:bg-[#27272D]"
             >
               <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
               {strings.newReport}
@@ -473,6 +477,33 @@ export default function TriagePage() {
           </div>
         )}
       </main>
+
+      {/* Bottom action bar */}
+      {!submittedRecord && (
+        <div className="prana-dock-dark fixed bottom-0 left-0 right-0 z-30 px-4 pb-4 pt-3">
+          <div className="mx-auto max-w-2xl">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleSubmit}
+              className={`prana-press flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold tracking-[-0.01em] shadow-lg ${
+                isOfflineMode
+                  ? "bg-[#D97706] text-[#09090B] hover:bg-[#F59E0B]"
+                  : "bg-[#DC2626] text-[#FAFAFA] hover:bg-[#EF4444]"
+              } disabled:opacity-60`}
+            >
+              {isOfflineMode ? strings.generateSms : strings.submitOnline}
+            </button>
+            <div className="mt-1.5 flex items-center justify-center gap-2 font-mono-data text-[10px] text-[#71717A]">
+              <span>ID {livePacket.incidentId}</span>
+              <span>|</span>
+              <span>{livePacket.rawSms.length} chars</span>
+              <span>|</span>
+              <span>CRC {livePacket.crcHex}</span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -82,7 +82,7 @@ export async function GET(req: NextRequest) {
   const fallback: OsrmRouteResult = {
     distanceKm: fallbackDistanceKm,
     durationMin: estimateBaseDriveMinutes(fallbackDistanceKm),
-    geometry: buildFallbackPolyline(fromLat, fromLon, toLat, toLon, 12),
+    geometry: buildFallbackPolyline(fromLat, fromLon, toLat, toLon, 15),
     source: "HAVERSINE_FALLBACK",
   };
 

@@ -18,6 +18,9 @@ next-env.d.ts
 # Testing
 /coverage
 
+# Reference repos (local analysis only)
+/misc
+
 # OS / Editor
 .DS_Store
 *.pem
