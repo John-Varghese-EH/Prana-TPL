@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "leaflet/dist/leaflet.css";
 import "@/app/globals.css";
+import { AuthProvider } from "@/components/controls/AuthProvider";
 import { ThemeProvider } from "@/components/controls/ThemeProvider";
 import { PwaRegistrar } from "@/components/layout/PwaRegistrar";
 
@@ -62,8 +63,10 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen antialiased selection:bg-[#2563EB]/20">
         <ThemeProvider>
-          <PwaRegistrar />
-          {children}
+          <AuthProvider>
+            <PwaRegistrar />
+            {children}
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -110,6 +110,45 @@ export default function DiagnosticsPage() {
   );
 
   const [testPacket, setTestPacket] = useState(baselineSms);
+  const [webhookLoading, setWebhookLoading] = useState(false);
+  const [webhookResult, setWebhookResult] = useState<{
+    status: number;
+    ok: boolean;
+    incidentId?: string;
+    crcHex?: string;
+    senderStored?: boolean;
+    error?: string;
+  } | null>(null);
+
+  const testSmsWebhook = async () => {
+    setWebhookLoading(true);
+    setWebhookResult(null);
+    try {
+      const res = await fetch("/api/sms/webhook", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          event: "sms:received",
+          payload: {
+            message: `SOS ${testPacket}`,
+            phoneNumber: "+91-9000000000",
+          },
+        }),
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        incidentId?: string;
+        crcHex?: string;
+        senderStored?: boolean;
+        error?: string;
+      };
+      setWebhookResult({ status: res.status, ...data });
+    } catch {
+      setWebhookResult({ status: 0, ok: false, error: "Network error reaching /api/sms/webhook" });
+    } finally {
+      setWebhookLoading(false);
+    }
+  };
 
   const decodeState = useMemo(() => {
     try {
@@ -187,6 +226,14 @@ export default function DiagnosticsPage() {
               </button>
               <button
                 type="button"
+                onClick={testSmsWebhook}
+                disabled={webhookLoading}
+                className="prana-press inline-flex items-center gap-1.5 rounded-xl border border-[#2563EB]/30 bg-[#EFF6FF] px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] hover:bg-[#DBEAFE] disabled:opacity-50"
+              >
+                {webhookLoading ? "Testing..." : "Test POST /api/sms/webhook"}
+              </button>
+              <button
+                type="button"
                 onClick={() => setTestPacket(baselineSms)}
                 className="prana-press inline-flex items-center gap-1.5 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#09090B] hover:bg-[#FAFAFA]"
               >
@@ -232,6 +279,21 @@ export default function DiagnosticsPage() {
               )}
             </div>
           </div>
+
+          {webhookResult && (
+            <div
+              className={`mt-2.5 rounded-xl border px-3 py-2 font-mono-data text-[11px] ${
+                webhookResult.ok
+                  ? "border-[#059669]/30 bg-[#ECFDF5] text-[#065F46]"
+                  : "border-[#DC2626]/30 bg-[#FEF2F2] text-[#991B1B]"
+              }`}
+            >
+              HTTP {webhookResult.status} |{" "}
+              {webhookResult.ok
+                ? `VERIFIED ${webhookResult.incidentId} | CRC ${webhookResult.crcHex} | senderStored=${String(webhookResult.senderStored)}`
+                : webhookResult.error || "Webhook rejected"}
+            </div>
+          )}
 
           {decodeState.ok && (
             <div className="mt-3 flex flex-wrap gap-1">
@@ -356,6 +418,53 @@ export default function DiagnosticsPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </section>
+        {/* 3. Verified System Guarantees */}
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="prana-card-light p-4">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+              SMS Frame Budget
+            </div>
+            <div className="font-mono-data mt-1 text-base font-semibold text-[#09090B]">
+              31B / 51 chars
+            </div>
+            <div className="mt-0.5 text-[11px] text-[#52525B]">
+              109 chars free (GSM-7)
+            </div>
+          </div>
+          <div className="prana-card-light p-4">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+              Integrity Check
+            </div>
+            <div className="font-mono-data mt-1 text-base font-semibold text-[#059669]">
+              CRC-16/CCITT
+            </div>
+            <div className="mt-0.5 text-[11px] text-[#52525B]">
+              Poly 0x1021, init 0xFFFF
+            </div>
+          </div>
+          <div className="prana-card-light p-4">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+              Privacy Basis
+            </div>
+            <div className="font-mono-data mt-1 text-base font-semibold text-[#09090B]">
+              0 PII Stored
+            </div>
+            <div className="mt-0.5 text-[11px] text-[#52525B]">
+              DPDP Act Sec 7(f)
+            </div>
+          </div>
+          <div className="prana-card-light p-4">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+              Offline Routing
+            </div>
+            <div className="font-mono-data mt-1 text-base font-semibold text-[#2563EB]">
+              15-pt Bezier
+            </div>
+            <div className="mt-0.5 text-[11px] text-[#52525B]">
+              Haversine x1.28 fallback
+            </div>
           </div>
         </section>
       </main>

@@ -8,12 +8,36 @@ import type { OsrmRouteResult } from "@/lib/types/domain";
 
 const OSRM_CACHE = new Map<string, { data: OsrmRouteResult; expiresAt: number }>();
 const CACHE_TTL_MS = 5 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 500;
 
 function parseCoord(val: string | null, min: number, max: number): number | null {
   if (!val) return null;
   const n = Number(val);
   if (!Number.isFinite(n) || n < min || n > max) return null;
   return n;
+}
+
+function setBoundedCache(key: string, data: OsrmRouteResult, ttlMs: number): void {
+  if (OSRM_CACHE.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = OSRM_CACHE.keys().next().value;
+    if (oldestKey !== undefined) {
+      OSRM_CACHE.delete(oldestKey);
+    }
+  }
+  OSRM_CACHE.set(key, { data, expiresAt: Date.now() + ttlMs });
+}
+
+function resolveOsrmBaseUrl(): string {
+  const candidate = process.env.OSRM_BASE_URL || "https://router.project-osrm.org";
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === "https:") {
+      return parsed.origin;
+    }
+  } catch {
+    // Fall back to canonical public HTTPS host
+  }
+  return "https://router.project-osrm.org";
 }
 
 export async function GET(req: NextRequest) {
@@ -38,7 +62,7 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const baseUrl = process.env.OSRM_BASE_URL || "https://router.project-osrm.org";
+  const baseUrl = resolveOsrmBaseUrl();
   const url = `${baseUrl}/route/v1/driving/${fromLon},${fromLat};${toLon},${toLat}?overview=full&geometries=geojson`;
 
   try {
@@ -68,14 +92,14 @@ export async function GET(req: NextRequest) {
           geometry: route.geometry.coordinates.map(([lon, lat]) => [lat, lon]),
           source: "OSRM_LIVE",
         };
-        OSRM_CACHE.set(cacheKey, { data: result, expiresAt: Date.now() + CACHE_TTL_MS });
+        setBoundedCache(cacheKey, result, CACHE_TTL_MS);
         return NextResponse.json(result, {
           headers: { "X-Route-Cache": "MISS" },
         });
       }
     }
   } catch {
-    // Fall through to deterministic Haversine road-curvature fallback
+    // Fall through to deterministic Bezier fallback
   }
 
   const fallbackDistanceKm = estimateRoadDistanceKm(fromLat, fromLon, toLat, toLon);
@@ -86,7 +110,7 @@ export async function GET(req: NextRequest) {
     source: "HAVERSINE_FALLBACK",
   };
 
-  OSRM_CACHE.set(cacheKey, { data: fallback, expiresAt: Date.now() + 60_000 });
+  setBoundedCache(cacheKey, fallback, 60_000);
   return NextResponse.json(fallback, {
     headers: { "X-Route-Cache": "FALLBACK" },
   });

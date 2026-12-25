@@ -26,25 +26,29 @@ Most emergency dispatch apps fail in the exact conditions where road trauma is d
 
 PranaTPL solves all three as one deterministic full-stack system:
 
-- **31-Byte / 51-Character GSM-7 SMS Protocol**: Packs protocol version, incident ID, high-precision GPS (`1e-7` deg), UTC timestamp, crash kinematics, a 16-bit clinical triage bitmask, salted reporter hash, Rah-Veer opt-in flag, and CRC-16/CCITT-FALSE checksum into a single 51-character `PRANA1|...` SMS payload (109 characters remaining inside one standard GSM-7 segment). Any single-character corruption raises `ChecksumMismatchError`.
-- **Capability-Weighted Survival Optimization**: Instead of dispatching to the nearest building, PranaTPL computes expected time to definitive care (`T_def = t_drive + t_queue + delta_t_transfer`) and survival probability `S` across 9 real NH-16 facilities using live ER capacity status, CT/Blood Bank readiness, PM-RAHAT cashless empanelment, monsoon rain (`x1.35`), and night (`x1.15`) multipliers, alongside AIS-125 ambulance assignment (`Type D ALS` vs `Type C BLS`).
-- **Live Road Geometry with Deterministic Fallback**: Proxies the public OSRM routing API (`/api/osrm`) with caching and automatically falls back to Haversine road-curvature (`x1.28`) estimation if OSRM is unreachable or the client is offline.
-- **Standards & Legal Readiness**: Generates HL7 FHIR R4 message `Bundle` JSON (anonymous trauma ID, `Encounter`, `Observation`, STAT `ServiceRequest` standby orders) and eDAR police pre-report JSON with explicit `DPDP Act 2023 Section 7(f) - Medical Emergency` metadata and salted SHA-256 reporter hashing.
-- **Zero-Data Offline Resilience**: Ships a PWA manifest, lightweight app-shell service worker, offline local queue with automatic sync on reconnect, and multi-device Firestore real-time `onSnapshot` listeners with `persistentLocalCache`.
+- **31-Byte / 51-Character GSM-7 SMS Protocol**: Packs protocol version, incident ID, high-precision GPS (`1e-7` deg), UTC timestamp, crash kinematics, a 16-bit clinical triage bitmask, salted reporter hash, Rah-Veer opt-in flag, and CRC-16/CCITT-FALSE checksum into a single 51-character `PRANA1|...` SMS payload (109 characters remaining inside one standard GSM-7 segment). Includes offline QR handoff and `POST /api/sms/webhook` ingress with optional timing-safe `SMS_WEBHOOK_SECRET` verification.
+- **8 Clinical Triage Languages**: Field Triage (`/triage`) supports English, Hindi, Odia, Tamil, Malayalam, Telugu, Kannada, and Bengali with persistent language preference and zero login friction for bystanders.
+- **Capability-Weighted Survival Optimization**: Computes expected time to definitive care (`T_def = t_drive + t_queue + delta_t_transfer`) and survival probability `S` across 9 real NH-16 facilities using live ER capacity status, CT/Blood Bank readiness, PM-RAHAT cashless empanelment, monsoon rain (`x1.35`), and night (`x1.15`) multipliers, alongside AIS-125 ambulance assignment (`Type D ALS` vs `Type C BLS`) and a 1-click arm-and-confirm dispatch lock.
+- **Live Road Geometry with Bezier Fallback**: Proxies the public OSRM routing API (`/api/osrm`) with bounded caching (`500` entries, HTTPS-only origin validation) and falls back to a smooth 15-waypoint quadratic Bezier arterial curve if OSRM is unreachable or the client is offline.
+- **Standards, Auth & Legal Readiness**: Generates HL7 FHIR R4 message `Bundle` JSON (anonymous trauma ID, `Encounter`, `Observation`, STAT `ServiceRequest` standby orders) and eDAR police pre-report JSON with explicit `DPDP Act 2023 Section 7(f) - Medical Emergency` metadata, hardened Firestore rules (monotonic status progression, field allowlists, default-deny catch-all), HTTP security headers, and optional Firebase Email/Password + Google Sign-In operator auth (`/login`).
+- **Zero-Data Offline Resilience**: Ships a PWA manifest, app-shell service worker, offline local queue with monotonic reconciliation on reconnect, and multi-device Firestore real-time `onSnapshot` listeners with `persistentLocalCache`.
 
 ## Architecture
 
 ```text
 src/
 ├── app/
-│   ├── page.tsx                  # Operational hub switcher
-│   ├── triage/page.tsx           # Field Triage PWA (Obsidian dark mode, EN/HI/OR)
-│   ├── dispatch/page.tsx         # 108/112 Dispatch Command & NH-16 Leaflet map
-│   ├── hospital/page.tsx         # Receiving ER Console & 2-tap capacity heartbeat
-│   ├── diagnostics/page.tsx      # 31-byte SMS inspector & 3-scenario matrix
+│   ├── page.tsx                  # Liquid-glass video hero & live hub
+│   ├── login/page.tsx            # Operator sign-in (Email/Password + Google)
+│   ├── triage/page.tsx           # Field Triage PWA (8 languages, QR handoff)
+│   ├── dispatch/page.tsx         # 108/112 Dispatch Command & NH-16 map
+│   ├── board/page.tsx            # Control-room live Operations Wallboard
+│   ├── hospital/page.tsx         # Receiving ER Console & referral workflow
+│   ├── diagnostics/page.tsx      # 31-byte SMS inspector & webhook tester
 │   └── api/
-│       ├── osrm/route.ts         # OSRM driving route proxy with offline fallback
+│       ├── osrm/route.ts         # Bounded OSRM proxy + Bezier fallback
 │       ├── sms/decode/route.ts   # Binary SMS decoder & CRC-16 validator
+│       ├── sms/webhook/route.ts  # Inbound SMS webhook bridge
 │       └── route-calc/route.ts   # Server-side survival routing calculation
 ├── components/
 │   ├── layout/                   # PranaLogo, TopNav, SyncStatusBadge, PwaRegistrar
@@ -77,6 +81,24 @@ Open `http://localhost:3000`.
 3. Fill in the `NEXT_PUBLIC_FIREBASE_*` keys inside `.env.local` (and in Vercel Project Settings for production).
 
 Without Firebase environment variables configured, PranaTPL still runs end-to-end with real local persistence and cross-tab synchronization via `BroadcastChannel` so `/triage`, `/dispatch`, and `/hospital` stay synchronized live across browser tabs.
+
+## Operational Walkthrough (90 Seconds)
+
+1. **Field Triage (`/triage`)**: Switch language (`EN`, `HI`, `OR`, `TA`, `ML`, `TE`, `KN`, `BN`), toggle **Offline SMS Mode**, and generate a **51-char `PRANA1|...` SMS packet** plus a scannable **handoff QR code** and **Section 134A Rah-Veer receipt**.
+2. **Dispatch Command (`/dispatch`)**: Click **Ingest SMS** to decode the packet via `/api/sms/decode` (CRC-16 verified). Toggle **Night (`x1.15`)** and **Monsoon Rain (`x1.35`)** to watch the optimal route and survival score recalculate live across the Leaflet map. Arm and confirm dispatch to send the ER pre-alert.
+3. **Hospital ER Console (`/hospital`)**: Switch to the receiving hospital, flip **CT Scanner** or **Blood Bank** readiness, and test **Accept Arrival** or **Redirect Next Best**. Inspect/download the generated **HL7 FHIR R4 Bundle** and **eDAR Pre-Report** JSON.
+4. **Operations Wallboard (`/board`)**: View the control-room TV layout with live KPIs, trauma bed utilization, facility readiness matrix, and heartbeat staleness alerts.
+5. **Engineering Diagnostics (`/diagnostics`)**: Flip a single Base64 character to verify `ChecksumMismatchError` rejection, and click **Test `POST /api/sms/webhook`** to run a live inbound SMS bridge check (`senderStored=false`).
+
+## Quantitative Routing Benchmark (Rain + Night)
+
+Evaluated from `20.1720, 85.6890` (Khordha Bypass) with `alpha_weather = 1.35` and `alpha_night = 1.15`:
+
+| Trauma Scenario | AIS-125 Unit | Nearest Facility (`T_def`) | Optimal Facility (`T_def`) | Outcome Gain |
+| :--- | :--- | :--- | :--- | :--- |
+| Severe Head Trauma (Unresponsive, No Helmet) | `Type D (ALS)` | CHC Jatni (lacks CT/Neuro, `+75m` transfer) | AIIMS Bhubaneswar (Level 1, CT + Neuro) | Avoids secondary transfer; >2x survival ratio |
+| Active / Massive Hemorrhage | `Type D (ALS)` | CHC Jatni (no Blood Bank, `+60m` transfer) | Blood-Bank Ready Tertiary Center | Eliminates `60m` transfer delay |
+| Moderate Trauma / Limb Fracture | `Type C (BLS)` | Feeder/District Hospital (`0m` transfer) | PM-RAHAT Empaneled Facility | Balances load off Level 1 apex bays |
 
 ## Verification
 

@@ -27,11 +27,19 @@ export function IncidentFeed({
   onOpenSmsIngest,
 }: IncidentFeedProps) {
   const [nowMs, setNowMs] = useState(Date.now());
+  const [statusFilter, setStatusFilter] = useState<
+    "ALL" | "NEW" | "DISPATCHED" | "ARRIVED"
+  >("ALL");
 
   useEffect(() => {
     const id = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
+
+  const filtered =
+    statusFilter === "ALL"
+      ? incidents
+      : incidents.filter((inc) => inc.status === statusFilter);
 
   return (
     <aside className="prana-card-light flex h-full flex-col overflow-hidden">
@@ -54,11 +62,33 @@ export function IncidentFeed({
         </button>
       </div>
 
+      <div className="flex items-center gap-1 border-b border-[#E4E4E7] px-2.5 py-2">
+        {(["ALL", "NEW", "DISPATCHED", "ARRIVED"] as const).map((tab) => {
+          const active = statusFilter === tab;
+          return (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setStatusFilter(tab)}
+              className={`prana-press rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                active
+                  ? "bg-[#09090B] text-[#FAFAFA]"
+                  : "text-[#52525B] hover:bg-black/[0.05]"
+              }`}
+            >
+              {tab}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="flex-1 space-y-2 overflow-y-auto p-2.5">
-        {incidents.length === 0 ? (
+        {filtered.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA] p-4 text-center">
             <p className="text-xs font-medium text-[#09090B]">
-              No live incidents in queue
+              {incidents.length === 0
+                ? "No live incidents in queue"
+                : `No ${statusFilter.toLowerCase()} incidents`}
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-[#52525B]">
               Submit a report from Field Triage or click Ingest SMS to decode a
@@ -66,7 +96,7 @@ export function IncidentFeed({
             </p>
           </div>
         ) : (
-          incidents.map((inc) => {
+          filtered.map((inc) => {
             const profile = classifyTraumaProfile(inc.triage);
             const selected = inc.id === selectedId;
             const badgeClass =

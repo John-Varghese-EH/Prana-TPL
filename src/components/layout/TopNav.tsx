@@ -5,10 +5,13 @@ import { usePathname } from "next/navigation";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
   Building2,
+  LogOut,
   Map as MapIcon,
   ShieldAlert,
   TerminalSquare,
+  UserCircle2,
 } from "lucide-react";
+import { useAuth } from "@/components/controls/AuthProvider";
 import { useTheme } from "@/components/controls/ThemeProvider";
 import { ThemeToggle } from "@/components/controls/ThemeToggle";
 import { PranaLogo } from "@/components/layout/PranaLogo";
@@ -28,6 +31,7 @@ const NAV_ITEMS = [
 export function TopNav({ variant = "light" }: TopNavProps) {
   const pathname = usePathname();
   const { resolvedTheme } = useTheme();
+  const { session, signOut } = useAuth();
   const dark = variant === "dark" || resolvedTheme === "dark";
   const railRef = useRef<HTMLElement>(null);
   const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
@@ -132,6 +136,35 @@ export function TopNav({ variant = "light" }: TopNavProps) {
         <div className="flex items-center gap-2">
           <ThemeToggle variant={dark ? "dark" : "light"} />
           <SyncStatusBadge dark={dark} />
+          {session ? (
+            <button
+              type="button"
+              onClick={() => signOut()}
+              title={`Signed in as ${session.email} (${session.role}). Click to sign out.`}
+              className={`prana-press inline-flex h-[30px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium ${
+                dark
+                  ? "border-white/15 bg-white/[0.08] text-[#FAFAFA] hover:bg-white/[0.14]"
+                  : "border-black/[0.08] bg-white text-[#09090B] shadow-sm hover:bg-[#FAFAFA]"
+              }`}
+            >
+              <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span className="hidden sm:inline">
+                {session.role === "HOSPITAL_OFFICER" ? "ER Officer" : "Dispatch"}
+              </span>
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className={`prana-press inline-flex h-[30px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold ${
+                dark
+                  ? "border-white/15 bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7]"
+                  : "border-[#09090B] bg-[#09090B] text-[#FAFAFA] hover:bg-[#27272A]"
+              }`}
+            >
+              <UserCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span className="hidden sm:inline">Sign In</span>
+            </Link>
+          )}
         </div>
       </div>
 

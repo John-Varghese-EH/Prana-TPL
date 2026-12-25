@@ -2,51 +2,141 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Public EMS incident ingestion & dispatch status updates.
-    // Production deployments should scope write access behind Firebase Auth custom claims
-    // for 108/112 Dispatchers and Empaneled Hospital Nodal Officers.
-    match /incidents/{incidentId} {
-      allow read: if true;
-      allow create: if request.resource.data.keys().hasAll([
+    function isValidStatus(s) {
+      return s in ['NEW', 'TRIAGED', 'DISPATCHED', 'ARRIVED', 'CLOSED'];
+    }
+
+    function statusRank(s) {
+      return s == 'NEW' ? 0
+        : s == 'TRIAGED' ? 1
+        : s == 'DISPATCHED' ? 2
+        : s == 'ARRIVED' ? 3
+        : s == 'CLOSED' ? 4
+        : -1;
+    }
+
+    function isValidLat(v) {
+      return v is number && v >= -90 && v <= 90;
+    }
+
+    function isValidLon(v) {
+      return v is number && v >= -180 && v <= 180;
+    }
+
+    // Allowed fields prevent arbitrary document bloat and injection.
+    function allowedIncidentKeys() {
+      return [
         'id',
         'incidentNumericId',
+        'createdAt',
+        'updatedAt',
+        'source',
         'lat',
         'lon',
+        'gpsAccuracyM',
+        'peakImpactG10',
+        'deltaVKmh',
+        'tiltDeg',
+        'classifierConfidence',
         'triage',
         'rawSms',
+        'crcHex',
+        'rahVeerOptIn',
+        'reporterHashHex',
         'status',
-        'createdAt'
-      ])
-      && request.resource.data.lat is number
-      && request.resource.data.lat >= -90
-      && request.resource.data.lat <= 90
-      && request.resource.data.lon is number
-      && request.resource.data.lon >= -180
-      && request.resource.data.lon <= 180
-      && request.resource.data.rawSms is string
-      && request.resource.data.rawSms.size() == 51
-      && request.resource.data.status in ['NEW', 'TRIAGED', 'DISPATCHED', 'ARRIVED', 'CLOSED'];
+        'assignedHospitalId',
+        'assignedHospitalName',
+        'ambulanceType',
+        'etaMinutes',
+        'tDefMinutes',
+        'survivalScore',
+        'dispatchedAt',
+        'pmRahatWindowHours',
+        'fhirBundle',
+        'edarPreReport',
+        'notes'
+      ];
+    }
 
-      allow update: if request.resource.data.status in ['NEW', 'TRIAGED', 'DISPATCHED', 'ARRIVED', 'CLOSED'];
+    match /incidents/{incidentId} {
+      allow read: if true;
+
+      allow create: if request.resource.data.keys().hasAll([
+          'id',
+          'incidentNumericId',
+          'createdAt',
+          'lat',
+          'lon',
+          'triage',
+          'rawSms',
+          'status'
+        ])
+        && request.resource.data.keys().hasOnly(allowedIncidentKeys())
+        && request.resource.data.id == incidentId
+        && request.resource.data.id is string
+        && request.resource.data.id.size() >= 4
+        && request.resource.data.id.size() <= 32
+        && request.resource.data.incidentNumericId is number
+        && request.resource.data.createdAt is number
+        && isValidLat(request.resource.data.lat)
+        && isValidLon(request.resource.data.lon)
+        && request.resource.data.rawSms is string
+        && request.resource.data.rawSms.size() == 51
+        && request.resource.data.triage is map
+        && request.resource.data.status == 'NEW';
+
+      // Enforce immutable identity/telemetry fields, bounded keys, and monotonic status progression.
+      allow update: if request.resource.data.keys().hasOnly(allowedIncidentKeys())
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.incidentNumericId == resource.data.incidentNumericId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.rawSms == resource.data.rawSms
+        && isValidLat(request.resource.data.lat)
+        && isValidLon(request.resource.data.lon)
+        && isValidStatus(request.resource.data.status)
+        && statusRank(request.resource.data.status) >= statusRank(resource.data.status)
+        && (!('notes' in request.resource.data) || (request.resource.data.notes is string && request.resource.data.notes.size() <= 500))
+        && (!('assignedHospitalName' in request.resource.data) || (request.resource.data.assignedHospitalName is string && request.resource.data.assignedHospitalName.size() <= 120));
+
       allow delete: if false;
     }
 
     match /hospital_status/{hospitalId} {
       allow read: if true;
+
       allow create, update: if request.resource.data.keys().hasAll([
-        'hospitalId',
-        'status',
-        'ctOperational',
-        'bloodBankReady',
-        'availableTraumaBeds',
-        'lastHeartbeatAt'
-      ])
-      && request.resource.data.status in ['GREEN', 'AMBER', 'RED']
-      && request.resource.data.ctOperational is bool
-      && request.resource.data.bloodBankReady is bool
-      && request.resource.data.availableTraumaBeds is number
-      && request.resource.data.availableTraumaBeds >= 0;
+          'hospitalId',
+          'status',
+          'ctOperational',
+          'bloodBankReady',
+          'availableTraumaBeds',
+          'lastHeartbeatAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'hospitalId',
+          'status',
+          'ctOperational',
+          'bloodBankReady',
+          'availableTraumaBeds',
+          'lastHeartbeatAt',
+          'updatedBy'
+        ])
+        && request.resource.data.hospitalId == hospitalId
+        && request.resource.data.status in ['GREEN', 'AMBER', 'RED']
+        && request.resource.data.ctOperational is bool
+        && request.resource.data.bloodBankReady is bool
+        && request.resource.data.availableTraumaBeds is number
+        && request.resource.data.availableTraumaBeds >= 0
+        && request.resource.data.availableTraumaBeds <= 500
+        && request.resource.data.lastHeartbeatAt is number
+        && (!('updatedBy' in request.resource.data) || (request.resource.data.updatedBy is string && request.resource.data.updatedBy.size() <= 64));
+
       allow delete: if false;
+    }
+
+    // Default deny catch-all.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

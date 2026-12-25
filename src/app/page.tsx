@@ -9,12 +9,15 @@ import {
   Building2,
   Languages,
   Map as MapIcon,
-  Radio,
+  Menu,
   ShieldAlert,
   ShieldCheck,
   TerminalSquare,
+  X,
 } from "lucide-react";
-import { TopNav } from "@/components/layout/TopNav";
+import { useAuth } from "@/components/controls/AuthProvider";
+import { ThemeToggle } from "@/components/controls/ThemeToggle";
+import { PranaLogo } from "@/components/layout/PranaLogo";
 import {
   deriveCompactReporterHash,
   encodePranaSms,
@@ -31,6 +34,16 @@ import {
 } from "@/lib/firebase/repository";
 import { calculateSurvivalRouting } from "@/lib/routing/survivalEngine";
 import type { HospitalLiveStatus, IncidentRecord } from "@/lib/types/domain";
+
+const BG_VIDEO =
+  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260511_230229_7c9bc431-46cf-489a-948d-e8144d8eb5d4.mp4";
+
+const HERO_NAV_LINKS = [
+  { href: "/triage", label: "Field Triage" },
+  { href: "/dispatch", label: "Dispatch" },
+  { href: "/hospital", label: "Hospital ER" },
+  { href: "/diagnostics", label: "Diagnostics" },
+] as const;
 
 const BENCHMARK_HEAD_TRAUMA = {
   avpu: 3 as const,
@@ -78,6 +91,8 @@ const PACKET_SEGMENTS = [
 
 export default function HomePage() {
   const rootRef = useRef<HTMLDivElement>(null);
+  const { session, signOut } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [incidents, setIncidents] = useState<IncidentRecord[]>([]);
   const [hospitalStatuses, setHospitalStatuses] = useState<
     Record<string, HospitalLiveStatus>
@@ -160,20 +175,17 @@ export default function HomePage() {
         };
         if (reduceMotion) return;
 
-        // Hero entrance
         gsap.from(".hero-reveal", {
-          y: 22,
+          y: 24,
           autoAlpha: 0,
-          duration: 0.72,
-          stagger: 0.08,
+          duration: 0.78,
+          stagger: 0.09,
           ease: "power3.out",
           clearProps: "transform",
         });
 
-        // Subtle scroll-linked parallax on the hero console preview
-        gsap.to(".hero-preview-plane", {
-          y: -26,
-          scale: 0.985,
+        gsap.to(".hero-video-layer", {
+          yPercent: 10,
           ease: "none",
           scrollTrigger: {
             trigger: ".hero-stage",
@@ -183,7 +195,6 @@ export default function HomePage() {
           },
         });
 
-        // Pipeline cards staggered reveal on scroll
         gsap.from(".pipeline-card", {
           y: 28,
           autoAlpha: 0,
@@ -198,7 +209,6 @@ export default function HomePage() {
           },
         });
 
-        // 31-byte packet segment scrub reveal
         gsap.from(".byte-seg", {
           y: 16,
           scale: 0.94,
@@ -214,7 +224,6 @@ export default function HomePage() {
           },
         });
 
-        // Animated survival progress bars
         gsap.from(".bar-fill", {
           scaleX: 0,
           transformOrigin: "left center",
@@ -228,7 +237,6 @@ export default function HomePage() {
           },
         });
 
-        // Operations bento reveal
         gsap.from(".bento-item", {
           y: 24,
           autoAlpha: 0,
@@ -250,116 +258,195 @@ export default function HomePage() {
 
   return (
     <div ref={rootRef} className="min-h-[100dvh] bg-[#F2F2F7] text-[#09090B]">
-      <TopNav variant="light" />
+      {/* Full-viewport Liquid Glass Video Hero */}
+      <section
+        className="hero-stage relative h-[100svh] min-h-[620px] w-full overflow-hidden bg-[#070709]"
+        style={{
+          backgroundImage:
+            "radial-gradient(ellipse at 70% 30%, #1d282a 0%, #070709 70%)",
+        }}
+      >
+        <video
+          className="hero-video-layer absolute inset-0 h-full w-full object-cover"
+          autoPlay
+          muted
+          loop
+          playsInline
+          src={BG_VIDEO}
+        />
 
-      <main className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
-        {/* Stage 1: Hero */}
-        <section className="hero-stage grid grid-cols-1 items-center gap-10 pb-16 pt-10 lg:grid-cols-12 lg:pb-24 lg:pt-14">
-          <div className="lg:col-span-7">
-            <span className="hero-reveal inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white px-3 py-1 text-[11px] font-medium text-[#52525B] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-              <Radio className="h-3.5 w-3.5 text-[#DC2626]" strokeWidth={1.75} />
-              Pre-Hospital Trauma Dispatch &amp; Survival Routing
-            </span>
+        {/* Subtle legibility gradient scrims */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/45"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/65 via-black/20 to-transparent"
+        />
 
-            <h1 className="hero-reveal mt-5 text-[clamp(2.25rem,5vw,3.8rem)] font-semibold leading-[1.03] tracking-[-0.04em] text-[#09090B]">
-              Route trauma to survival, not the nearest door.
-            </h1>
+        {/* Floating Liquid Glass Navbar */}
+        <nav className="absolute left-0 right-0 top-0 z-20 flex items-center justify-between px-5 py-5 sm:px-8">
+          <Link href="/" className="prana-press inline-flex items-center">
+            <PranaLogo variant="dark" size="sm" />
+          </Link>
 
-            <p className="hero-reveal mt-4 max-w-xl text-[15.5px] leading-relaxed text-[#52525B]">
-              PranaTPL replaces dead-zone voice calls and blind distance routing with a
-              31-byte SMS failover protocol, real-time ER capability scoring, and
-              pre-arrival HL7 FHIR R4 / eDAR alerts.
-            </p>
+          <div className="liquid-glass hidden items-center gap-1 rounded-full px-2 py-1.5 md:flex">
+            <Link
+              href="/"
+              className="rounded-full bg-white/15 px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors"
+            >
+              Overview
+            </Link>
+            {HERO_NAV_LINKS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="rounded-full px-3.5 py-1.5 text-[13px] text-white/75 transition-colors hover:text-white"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
 
-            <div className="hero-reveal mt-7 flex flex-wrap items-center gap-3">
+          <div className="hidden items-center gap-2.5 md:flex">
+            <ThemeToggle variant="dark" />
+            {session ? (
+              <button
+                type="button"
+                onClick={() => signOut()}
+                className="liquid-glass prana-press rounded-full px-4 py-2 text-[13px] font-medium text-white hover:bg-white/10"
+              >
+                Sign Out
+              </button>
+            ) : (
+              <Link
+                href="/login"
+                className="liquid-glass prana-press rounded-full px-4 py-2 text-[13px] font-medium text-white hover:bg-white/10"
+              >
+                Log in
+              </Link>
+            )}
+            <Link
+              href="/triage"
+              className="prana-press rounded-full bg-white px-4 py-2 text-[13px] font-semibold text-black hover:bg-white/90"
+            >
+              Open Triage
+            </Link>
+          </div>
+
+          <button
+            type="button"
+            aria-label="Toggle navigation menu"
+            onClick={() => setMenuOpen((v) => !v)}
+            className="liquid-glass rounded-xl p-2 text-white md:hidden"
+          >
+            {menuOpen ? <X size={18} strokeWidth={1.75} /> : <Menu size={18} strokeWidth={1.75} />}
+          </button>
+        </nav>
+
+        {/* Mobile Liquid Glass Drawer */}
+        {menuOpen && (
+          <div className="liquid-glass absolute left-4 right-4 top-[76px] z-30 flex flex-col gap-1 rounded-2xl p-4 md:hidden">
+            {HERO_NAV_LINKS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMenuOpen(false)}
+                className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <span>{item.label}</span>
+                <ArrowUpRight size={15} strokeWidth={1.75} />
+              </Link>
+            ))}
+            <div className="mt-2 flex gap-2 border-t border-white/15 pt-3">
+              <Link
+                href="/login"
+                onClick={() => setMenuOpen(false)}
+                className="liquid-glass flex-1 rounded-full py-2.5 text-center text-sm font-medium text-white"
+              >
+                Log in
+              </Link>
               <Link
                 href="/triage"
-                className="prana-press group inline-flex items-center gap-2.5 rounded-full bg-[#09090B] py-2 pl-5 pr-2 text-xs font-semibold text-white shadow-sm hover:bg-[#18181B]"
+                onClick={() => setMenuOpen(false)}
+                className="flex-1 rounded-full bg-white py-2.5 text-center text-sm font-semibold text-black"
+              >
+                Open Triage
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* Hero Bottom Content */}
+        <div className="absolute bottom-0 left-0 right-0 z-20 flex flex-col justify-between gap-6 px-6 pb-10 sm:px-12 sm:pb-14 lg:flex-row lg:items-end">
+          <div className="max-w-2xl">
+            <h1 className="hero-reveal mb-4 text-[clamp(2.35rem,5.4vw,4.15rem)] font-medium leading-[1.04] tracking-[-0.035em] text-white">
+              Route trauma to survival, not the nearest door.
+            </h1>
+            <p className="hero-reveal mb-7 max-w-lg text-[14.5px] leading-relaxed text-white/70">
+              Offline-resilient 108/112 field triage in 8 languages, 31-byte GSM-7 SMS
+              failover, and capability-weighted hospital routing with HL7 FHIR R4 and
+              eDAR pre-arrival alerts.
+            </p>
+            <div className="hero-reveal flex flex-wrap items-center gap-3">
+              <Link
+                href="/triage"
+                className="prana-press rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition-colors hover:bg-white/90 sm:px-7"
               >
                 Open Field Triage
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
-                </span>
               </Link>
               <Link
                 href="/dispatch"
-                className="prana-press group inline-flex items-center gap-2.5 rounded-full border border-black/[0.1] bg-white py-2 pl-5 pr-2 text-xs font-semibold text-[#09090B] shadow-sm hover:bg-[#FAFAFA]"
+                className="liquid-glass prana-press rounded-full px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10 sm:px-7"
               >
                 Launch Dispatch Map
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#2563EB] text-white transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
-                </span>
               </Link>
             </div>
+            <div className="hero-reveal mt-6 flex flex-wrap items-center gap-2 text-[11px] text-white/65">
+              <Languages className="h-3.5 w-3.5 text-white/85" strokeWidth={1.75} />
+              <span>{LANGUAGE_OPTIONS.map((l) => l.nativeLabel).join(" · ")}</span>
+            </div>
+          </div>
 
-            <div className="hero-reveal mt-7 flex flex-wrap items-center gap-2 text-[11px] text-[#52525B]">
-              <Languages className="h-3.5 w-3.5 text-[#09090B]" strokeWidth={1.75} />
-              <span>8 supported triage languages:</span>
-              <span className="font-medium text-[#09090B]">
-                {LANGUAGE_OPTIONS.map((l) => l.nativeLabel).join(" · ")}
+          {/* Right bottom live telemetry glass readout */}
+          <div className="hero-reveal liquid-glass hidden w-full max-w-[340px] rounded-2xl p-4 text-white lg:block">
+            <div className="flex items-center justify-between font-mono-data text-[10px] uppercase tracking-[0.08em] text-white/70">
+              <span>Live Benchmark · Rain + Night</span>
+              <span className="text-[#34D399]">
+                +{benchmarkRouting.minutesSaved.toFixed(0)} min saved
               </span>
             </div>
-          </div>
-
-          {/* Right hardware preview plane */}
-          <div className="hero-preview-plane hero-reveal prana-tray-dark lg:col-span-5">
-            <div className="prana-card-dark p-5 text-[#FAFAFA]">
-              <div className="flex items-center justify-between">
-                <span className="font-mono-data text-[10px] font-medium uppercase tracking-[0.08em] text-[#A1A1AA]">
-                  Live Benchmark · Rain + Night
-                </span>
-                <span className="rounded-full border border-[#059669]/35 bg-[#059669]/15 px-2 py-0.5 font-mono-data text-[10px] font-semibold text-[#34D399]">
-                  +{benchmarkRouting.minutesSaved.toFixed(0)} min
-                </span>
-              </div>
-
-              <div className="mt-4 grid grid-cols-2 gap-2.5">
-                <div className="rounded-2xl border border-[#D97706]/30 bg-[#D97706]/10 p-3">
-                  <div className="text-[10px] uppercase tracking-[0.05em] text-[#FCD34D]">
-                    Nearest Door
-                  </div>
-                  <div className="mt-1 truncate text-xs font-semibold">
-                    {benchmarkRouting.naiveNearest.hospital.shortName}
-                  </div>
-                  <div className="font-mono-data mt-2 text-2xl font-semibold text-[#FBBF24]">
-                    {(benchmarkRouting.naiveNearest.survivalScore * 100).toFixed(1)}%
-                  </div>
-                  <div className="font-mono-data text-[10px] text-[#A1A1AA]">
-                    T_def {benchmarkRouting.naiveNearest.tDefMin.toFixed(0)} min
-                  </div>
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              <div className="rounded-xl bg-black/30 px-3 py-2">
+                <div className="text-[10px] text-[#FCD34D]">Nearest Door</div>
+                <div className="font-mono-data mt-0.5 text-lg font-semibold">
+                  {(benchmarkRouting.naiveNearest.survivalScore * 100).toFixed(1)}%
                 </div>
-
-                <div className="rounded-2xl border border-[#2563EB]/40 bg-[#2563EB]/15 p-3">
-                  <div className="text-[10px] uppercase tracking-[0.05em] text-[#93C5FD]">
-                    PranaTPL Optimal
-                  </div>
-                  <div className="mt-1 truncate text-xs font-semibold">
-                    {benchmarkRouting.optimal.hospital.shortName}
-                  </div>
-                  <div className="font-mono-data mt-2 text-2xl font-semibold text-[#FAFAFA]">
-                    {(benchmarkRouting.optimal.survivalScore * 100).toFixed(1)}%
-                  </div>
-                  <div className="font-mono-data text-[10px] text-[#93C5FD]">
-                    T_def {benchmarkRouting.optimal.tDefMin.toFixed(0)} min
-                  </div>
+                <div className="truncate text-[10px] text-white/60">
+                  {benchmarkRouting.naiveNearest.hospital.shortName}
                 </div>
               </div>
-
-              <div className="mt-3.5 rounded-xl border border-white/[0.08] bg-[#070709] px-3 py-2.5">
-                <div className="mb-1 flex justify-between font-mono-data text-[9.5px] uppercase tracking-[0.06em] text-[#71717A]">
-                  <span>GSM-7 Failover Frame</span>
-                  <span className="text-[#34D399]">51 / 160 chars</span>
+              <div className="rounded-xl bg-[#2563EB]/30 px-3 py-2 ring-1 ring-[#60A5FA]/35">
+                <div className="text-[10px] text-[#BFDBFE]">PranaTPL Optimal</div>
+                <div className="font-mono-data mt-0.5 text-lg font-semibold">
+                  {(benchmarkRouting.optimal.survivalScore * 100).toFixed(1)}%
                 </div>
-                <div className="font-mono-data truncate text-[11px] text-[#FCD34D]">
-                  {sampleSms}
+                <div className="truncate text-[10px] text-white/80">
+                  {benchmarkRouting.optimal.hospital.shortName}
                 </div>
               </div>
             </div>
+            <div className="mt-2.5 truncate rounded-lg bg-black/35 px-2.5 py-1.5 font-mono-data text-[10.5px] text-[#FCD34D]">
+              {sampleSms}
+            </div>
           </div>
-        </section>
+        </div>
+      </section>
 
+      <main className="mx-auto max-w-6xl px-4 pb-24 pt-14 sm:px-6 sm:pt-16">
         {/* Stage 2: 3-Step Pipeline */}
-        <section className="pipeline-band py-10 lg:py-14">
+        <section className="pipeline-band py-8 lg:py-12">
           <div className="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
             <div>
               <p className="font-mono-data text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#71717A]">
@@ -398,8 +485,8 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Stage 3: 31-Byte Packet Anatomy Band */}
-        <section className="packet-band py-10 lg:py-14">
+        {/* Stage 3: 31-Byte Packet Anatomy */}
+        <section className="packet-band py-8 lg:py-12">
           <div className="prana-tray-dark">
             <div className="prana-card-dark p-6 text-[#FAFAFA] sm:p-8">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -444,7 +531,7 @@ export default function HomePage() {
         </section>
 
         {/* Stage 4: Live Operations Console Bento */}
-        <section className="console-band py-10 lg:py-14">
+        <section className="console-band py-8 lg:py-12">
           <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="font-mono-data text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#71717A]">
@@ -484,7 +571,6 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            {/* Field Triage */}
             <div className="bento-item prana-tray-dark lg:col-span-7">
               <Link
                 href="/triage"
@@ -504,7 +590,8 @@ export default function HomePage() {
                   </h3>
                   <p className="mt-1 text-[13px] leading-relaxed text-[#A1A1AA]">
                     Dark-mode one-handed triage in English, Hindi, Odia, Tamil,
-                    Malayalam, Telugu, Kannada, and Bengali with instant SMS failover.
+                    Malayalam, Telugu, Kannada, and Bengali with instant SMS failover
+                    and scannable QR handoff.
                   </p>
                 </div>
                 <div className="mt-5 flex justify-end">
@@ -518,7 +605,6 @@ export default function HomePage() {
               </Link>
             </div>
 
-            {/* Dispatch Command */}
             <div className="bento-item prana-tray-light lg:col-span-5">
               <Link
                 href="/dispatch"
@@ -582,7 +668,6 @@ export default function HomePage() {
               </Link>
             </div>
 
-            {/* Hospital ER */}
             <div className="bento-item prana-tray-light lg:col-span-7">
               <Link
                 href="/hospital"
@@ -637,7 +722,6 @@ export default function HomePage() {
               </Link>
             </div>
 
-            {/* Diagnostics */}
             <div className="bento-item prana-tray-light lg:col-span-5">
               <Link
                 href="/diagnostics"

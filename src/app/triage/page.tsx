@@ -15,6 +15,7 @@ import {
 import { LanguagePicker } from "@/components/controls/LanguagePicker";
 import { TactileSwitch } from "@/components/controls/TactileSwitch";
 import { TopNav } from "@/components/layout/TopNav";
+import { HandoffQrCard } from "@/components/triage/HandoffQrCard";
 import { OfflineSmsDrawer } from "@/components/triage/OfflineSmsDrawer";
 import { RahVeerReceipt } from "@/components/triage/RahVeerReceipt";
 import { TriageTileGrid } from "@/components/triage/TriageTileGrid";
@@ -430,6 +431,11 @@ export default function TriagePage() {
                 strings={strings}
               />
             )}
+
+            <HandoffQrCard
+              rawSms={submittedRecord.rawSms}
+              incidentId={submittedRecord.id}
+            />
 
             {/* First-Aid Action Card */}
             <section className="prana-card-dark p-4">

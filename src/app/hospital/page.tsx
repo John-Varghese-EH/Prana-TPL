@@ -22,6 +22,7 @@ export default function HospitalPage() {
   const [selectedHospitalId, setSelectedHospitalId] = useState(
     "aiims-bhubaneswar"
   );
+  const [facilityQuery, setFacilityQuery] = useState("");
   const [hospitalStatuses, setHospitalStatuses] = useState<
     Record<string, HospitalLiveStatus>
   >({});
@@ -62,6 +63,17 @@ export default function HospitalPage() {
       mergedHospitals[0]!,
     [mergedHospitals, selectedHospitalId]
   );
+
+  const filteredHospitals = useMemo(() => {
+    const q = facilityQuery.trim().toLowerCase();
+    if (!q) return NH16_HOSPITALS;
+    return NH16_HOSPITALS.filter(
+      (h) =>
+        h.name.toLowerCase().includes(q) ||
+        h.city.toLowerCase().includes(q) ||
+        h.level.toLowerCase().includes(q)
+    );
+  }, [facilityQuery]);
 
   const incomingIncidents = useMemo(
     () =>
@@ -137,20 +149,28 @@ export default function HospitalPage() {
             </div>
           </div>
 
-          <div className="w-full sm:w-80">
+          <div className="w-full space-y-2 sm:w-80">
             <label
               htmlFor="hospital-selector"
-              className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#52525B]"
+              className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#52525B]"
             >
-              Active NH-16 Facility
+              Active Facility ({filteredHospitals.length})
             </label>
+            <input
+              type="search"
+              value={facilityQuery}
+              onChange={(e) => setFacilityQuery(e.target.value)}
+              placeholder="Filter by name, city, or level..."
+              aria-label="Filter facilities"
+              className="w-full rounded-xl border border-[#D4D4D8] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+            />
             <select
               id="hospital-selector"
               value={selectedHospitalId}
               onChange={(e) => setSelectedHospitalId(e.target.value)}
               className="w-full rounded-xl border border-[#D4D4D8] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#09090B] focus:border-[#2563EB] focus:outline-none"
             >
-              {NH16_HOSPITALS.map((h) => (
+              {filteredHospitals.map((h) => (
                 <option key={h.id} value={h.id}>
                   {h.name} (TPL {h.tplScore.toFixed(2)})
                 </option>

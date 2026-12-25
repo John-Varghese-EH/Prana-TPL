@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { TopNav } from "@/components/layout/TopNav";
 import { IncidentFeed } from "@/components/dispatch/IncidentFeed";
@@ -272,8 +273,16 @@ export default function DispatchPage() {
                   {!activeIncident ? " (Baseline NH-16 Khordha Bypass)" : ` (${activeIncident.id})`}
                 </p>
               </div>
-              <div className="font-mono-data text-[11px] text-[#52525B]">
-                Optimal: <strong className="text-[#09090B]">{routing.optimal.hospital.shortName}</strong>
+              <div className="flex items-center gap-3">
+                <div className="font-mono-data text-[11px] text-[#52525B]">
+                  Optimal: <strong className="text-[#09090B]">{routing.optimal.hospital.shortName}</strong>
+                </div>
+                <Link
+                  href="/board"
+                  className="prana-press rounded-full border border-black/[0.08] bg-[#F7F7FA] px-2.5 py-1 text-[10.5px] font-semibold text-[#09090B] hover:bg-black/[0.05]"
+                >
+                  Wallboard
+                </Link>
               </div>
             </div>
             <div className="flex-1">

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mergeAllHospitals, NH16_DEFAULT_CRASH_PIN } from "@/lib/data/nh16Hospitals";
+import { buildFallbackPolyline } from "@/lib/routing/haversine";
 import { calculateSurvivalRouting } from "@/lib/routing/survivalEngine";
 import type { TriagePayload } from "@/lib/types/domain";
 
@@ -130,5 +131,17 @@ describe("NH-16 Survival Optimization & AIS-125 Routing Engine", () => {
     expect(result.optimal.hospital.id).not.toBe("aiims-bhubaneswar");
     expect(result.optimal.hospital.liveStatus.ctOperational).toBe(true);
     expect(result.optimal.hospital.hasNeurosurgery).toBe(true);
+  });
+
+  it("generates a smooth 15-waypoint quadratic Bezier fallback curve preserving exact endpoints", () => {
+    const pts = buildFallbackPolyline(20.172, 85.689, 20.2314, 85.7751, 15);
+    expect(pts).toHaveLength(15);
+    expect(pts[0]?.[0]).toBeCloseTo(20.172, 5);
+    expect(pts[0]?.[1]).toBeCloseTo(85.689, 5);
+    expect(pts[14]?.[0]).toBeCloseTo(20.2314, 5);
+    expect(pts[14]?.[1]).toBeCloseTo(85.7751, 5);
+    // Midpoint should curve away from the straight chord
+    const straightMidLat = (20.172 + 20.2314) / 2;
+    expect(Math.abs((pts[7]?.[0] ?? 0) - straightMidLat)).toBeGreaterThan(0.001);
   });
 });

@@ -7,9 +7,18 @@ import {
   SmsProtocolError,
 } from "@/lib/codec/smsProtocol";
 
+const MAX_BODY_BYTES = 4096;
+
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as { rawSms?: string };
+    const rawBody = await req.text();
+    if (rawBody.length > MAX_BODY_BYTES) {
+      return NextResponse.json(
+        { ok: false, code: "PAYLOAD_TOO_LARGE", error: "Request body exceeds 4 KB limit." },
+        { status: 413 }
+      );
+    }
+    const body = JSON.parse(rawBody) as { rawSms?: string };
     if (!body?.rawSms || typeof body.rawSms !== "string") {
       return NextResponse.json(
         { ok: false, error: "Request body must include rawSms string." },
@@ -43,7 +52,7 @@ export async function POST(req: NextRequest) {
         { status: 422 }
       );
     }
-    if (err instanceof SmsProtocolError) {
+    if (err instanceof SmsProtocolError || err instanceof SyntaxError) {
       return NextResponse.json(
         {
           ok: false,
