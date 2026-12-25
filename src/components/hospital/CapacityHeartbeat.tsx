@@ -81,7 +81,7 @@ export function CapacityHeartbeat({
           <div
             role="radiogroup"
             aria-label="ER capacity status"
-            className="grid grid-cols-3 gap-1 rounded-md border border-[#27272A] bg-[#09090B] p-1"
+            className="grid grid-cols-3 gap-1 rounded-xl border border-[#27272A] bg-[#09090B] p-1 lg:rounded-md"
           >
             {(["GREEN", "AMBER", "RED"] as ErCapacityStatus[]).map((st) => {
               const active = live.status === st;
@@ -92,7 +92,7 @@ export function CapacityHeartbeat({
                   role="radio"
                   aria-checked={active}
                   onClick={() => commit({ status: st })}
-                  className={`flex h-7 items-center justify-center gap-1.5 rounded-[4px] border text-[10px] font-semibold transition-colors ${
+                  className={`flex h-12 touch-manipulation items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold transition-all active:scale-[0.98] lg:h-7 lg:rounded-[4px] lg:text-[10px] ${
                     active
                       ? "border-[#3F3F46] bg-[#18181B] text-[#FAFAFA]"
                       : "border-transparent text-[#71717A] hover:text-[#D4D4D8]"
@@ -108,62 +108,63 @@ export function CapacityHeartbeat({
           </div>
         </div>
 
-        {/* 2. 24x7 CT Scanner */}
-        <div className="flex items-center justify-between gap-3 p-4">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#FAFAFA]">
-              <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                  live.ctOperational ? "bg-[#10B981]" : "bg-[#EF4444]"
-                }`}
-              />
-              24x7 CT Scanner
+        {/* 2 & 3. 24x7 CT Scanner + Blood Bank (2-col on mobile, flat strip on desktop) */}
+        <div className="grid grid-cols-2 divide-x divide-[#27272A] lg:contents">
+          <div className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-xs font-medium text-[#FAFAFA]">
+                <span
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                    live.ctOperational ? "bg-[#10B981]" : "bg-[#EF4444]"
+                  }`}
+                />
+                24x7 CT Scanner
+              </div>
+              <div className="mt-0.5 pl-3.5 font-mono-data text-[10px] text-[#71717A]">
+                {live.ctOperational ? "Operational" : "Offline"}
+              </div>
             </div>
-            <div className="mt-0.5 pl-3.5 font-mono-data text-[10px] text-[#71717A]">
-              {live.ctOperational ? "Operational" : "Offline"}
-            </div>
+            <TactileSwitch
+              checked={live.ctOperational}
+              disabled={saving}
+              onCheckedChange={(checked) => commit({ ctOperational: checked })}
+              ariaLabel="Toggle 24x7 CT scanner status"
+              accent="emerald"
+            />
           </div>
-          <TactileSwitch
-            checked={live.ctOperational}
-            disabled={saving}
-            onCheckedChange={(checked) => commit({ ctOperational: checked })}
-            ariaLabel="Toggle 24x7 CT scanner status"
-            accent="emerald"
-          />
-        </div>
 
-        {/* 3. Blood Bank */}
-        <div className="flex items-center justify-between gap-3 p-4">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#FAFAFA]">
-              <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                  live.bloodBankReady ? "bg-[#10B981]" : "bg-[#EF4444]"
-                }`}
-              />
-              Blood Bank Stock
+          <div className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-xs font-medium text-[#FAFAFA]">
+                <span
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                    live.bloodBankReady ? "bg-[#10B981]" : "bg-[#EF4444]"
+                  }`}
+                />
+                Blood Bank
+              </div>
+              <div className="mt-0.5 pl-3.5 font-mono-data text-[10px] text-[#71717A]">
+                {live.bloodBankReady ? "Ready (MTP)" : "Unavailable"}
+              </div>
             </div>
-            <div className="mt-0.5 pl-3.5 font-mono-data text-[10px] text-[#71717A]">
-              {live.bloodBankReady ? "Ready (MTP)" : "Unavailable"}
-            </div>
+            <TactileSwitch
+              checked={live.bloodBankReady}
+              disabled={saving}
+              onCheckedChange={(checked) => commit({ bloodBankReady: checked })}
+              ariaLabel="Toggle blood bank readiness"
+              accent="emerald"
+            />
           </div>
-          <TactileSwitch
-            checked={live.bloodBankReady}
-            disabled={saving}
-            onCheckedChange={(checked) => commit({ bloodBankReady: checked })}
-            ariaLabel="Toggle blood bank readiness"
-            accent="emerald"
-          />
         </div>
 
         {/* 4. Trauma Beds Stepper + 4px Capacity Bar */}
-        <div className="flex flex-col justify-between gap-2.5 p-4">
+        <div className="flex flex-col justify-between gap-3 p-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#71717A]">
                 Trauma Beds
               </div>
-              <div className="font-mono-data text-xs font-semibold tabular-nums text-[#FAFAFA]">
+              <div className="font-mono-data text-sm font-semibold tabular-nums text-[#FAFAFA] lg:text-xs">
                 {live.availableTraumaBeds}
                 <span className="font-normal text-[#52525B]">
                   {" "}
@@ -171,7 +172,7 @@ export function CapacityHeartbeat({
                 </span>
               </div>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-2 lg:gap-1">
               <button
                 type="button"
                 aria-label="Decrease available trauma beds"
@@ -180,11 +181,11 @@ export function CapacityHeartbeat({
                     availableTraumaBeds: Math.max(0, live.availableTraumaBeds - 1),
                   })
                 }
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-[#27272A] bg-[#18181B] text-[#FAFAFA] hover:border-[#3F3F46]"
+                className="flex h-12 w-12 touch-manipulation items-center justify-center rounded-xl border border-[#27272A] bg-[#18181B] text-[#FAFAFA] transition-all hover:border-[#3F3F46] active:scale-[0.96] lg:h-7 lg:w-7 lg:rounded-md"
               >
-                <Minus className="h-3 w-3" strokeWidth={1.75} />
+                <Minus className="h-4 w-4 lg:h-3 lg:w-3" strokeWidth={1.75} />
               </button>
-              <span className="font-mono-data w-7 text-center text-xs font-semibold tabular-nums text-[#FAFAFA]">
+              <span className="font-mono-data w-8 text-center text-base font-semibold tabular-nums text-[#FAFAFA] lg:w-7 lg:text-xs">
                 {live.availableTraumaBeds}
               </span>
               <button
@@ -198,9 +199,9 @@ export function CapacityHeartbeat({
                     ),
                   })
                 }
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-[#27272A] bg-[#18181B] text-[#FAFAFA] hover:border-[#3F3F46]"
+                className="flex h-12 w-12 touch-manipulation items-center justify-center rounded-xl border border-[#27272A] bg-[#18181B] text-[#FAFAFA] transition-all hover:border-[#3F3F46] active:scale-[0.96] lg:h-7 lg:w-7 lg:rounded-md"
               >
-                <Plus className="h-3 w-3" strokeWidth={1.75} />
+                <Plus className="h-4 w-4 lg:h-3 lg:w-3" strokeWidth={1.75} />
               </button>
             </div>
           </div>

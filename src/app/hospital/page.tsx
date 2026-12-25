@@ -211,7 +211,7 @@ export default function HospitalPage() {
     <div className="min-h-[100dvh] bg-[#09090B] text-[#FAFAFA]">
       <TopNav />
 
-      <main className="mx-auto max-w-6xl space-y-5 px-4 py-5">
+      <main className="mx-auto max-w-6xl space-y-5 px-4 pb-24 pt-5 md:pb-8">
         {/* Unified Facility Command Header */}
         <div className="flex flex-col justify-between gap-4 border-b border-[#27272A] pb-4 sm:flex-row sm:items-center">
           <div className="min-w-0">
@@ -251,7 +251,7 @@ export default function HospitalPage() {
               }}
               aria-haspopup="listbox"
               aria-expanded={comboOpen}
-              className="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-[#27272A] bg-[#111113] px-3 text-xs text-[#FAFAFA] transition-colors hover:border-[#3F3F46]"
+              className="flex h-12 w-full touch-manipulation items-center justify-between gap-2 rounded-xl border border-[#27272A] bg-[#111113] px-3.5 text-xs text-[#FAFAFA] transition-colors hover:border-[#3F3F46] active:scale-[0.99] sm:h-9 sm:rounded-md sm:px-3"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <Search className="h-3.5 w-3.5 shrink-0 text-[#71717A]" strokeWidth={1.75} />

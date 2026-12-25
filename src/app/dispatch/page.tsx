@@ -70,6 +70,7 @@ export default function DispatchPage() {
   const [dispatchedNotice, setDispatchedNotice] = useState<string | undefined>(
     undefined
   );
+  const [mobilePane, setMobilePane] = useState<"map" | "queue" | "router">("map");
 
   const [naiveRoute, setNaiveRoute] = useState<OsrmRouteResult | null>(null);
   const [optimalRoute, setOptimalRoute] = useState<OsrmRouteResult | null>(null);
@@ -247,33 +248,79 @@ export default function DispatchPage() {
   };
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[#09090B] text-[#FAFAFA] lg:h-[100dvh] lg:overflow-hidden">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#09090B] text-[#FAFAFA]">
       <TopNav />
 
-      <main className="grid flex-1 grid-cols-1 lg:h-[calc(100vh-48px)] lg:grid-cols-[290px_1fr_360px] lg:overflow-hidden">
-        <IncidentFeed
-          incidents={incidents}
-          selectedId={selectedId}
-          onSelect={(inc) => {
-            setSelectedId(inc.id);
-            setDispatchedNotice(undefined);
-          }}
-          onOpenSmsIngest={() => setSmsModalOpen(true)}
-        />
+      {/* Mobile Floating Segmented Switcher (< lg) */}
+      <div className="flex shrink-0 items-center justify-center border-b border-[#27272A] bg-[#111113] px-4 py-2 lg:hidden">
+        <div
+          role="tablist"
+          aria-label="Dispatch view"
+          className="grid w-full max-w-sm grid-cols-3 gap-1 rounded-xl border border-[#27272A] bg-[#09090B] p-1"
+        >
+          {(
+            [
+              { id: "map", label: "Map" },
+              { id: "queue", label: `Queue (${incidents.length})` },
+              { id: "router", label: "Router" },
+            ] as const
+          ).map((tab) => {
+            const active = mobilePane === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setMobilePane(tab.id)}
+                className={`min-h-[36px] touch-manipulation rounded-lg text-xs font-semibold transition-all active:scale-[0.98] ${
+                  active
+                    ? "bg-[#18181B] text-[#FAFAFA] ring-1 ring-[#3F3F46]"
+                    : "text-[#71717A]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
-        <section className="flex min-h-[460px] flex-col bg-[#09090B] lg:min-h-0">
-          <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[#27272A] bg-[#111113] px-3.5">
+      <main className="relative grid flex-1 grid-cols-1 overflow-hidden pb-16 lg:h-[calc(100vh-48px)] lg:grid-cols-[290px_1fr_360px] lg:pb-0">
+        <div
+          className={`${
+            mobilePane === "queue" ? "flex" : "hidden"
+          } h-full flex-col overflow-hidden lg:flex`}
+        >
+          <IncidentFeed
+            incidents={incidents}
+            selectedId={selectedId}
+            onSelect={(inc) => {
+              setSelectedId(inc.id);
+              setDispatchedNotice(undefined);
+              setMobilePane("map");
+            }}
+            onOpenSmsIngest={() => setSmsModalOpen(true)}
+          />
+        </div>
+
+        <section
+          className={`${
+            mobilePane === "map" ? "flex" : "hidden"
+          } relative h-full flex-col bg-[#09090B] lg:flex lg:min-h-0`}
+        >
+          <div className="hidden h-11 shrink-0 items-center justify-between gap-2 border-b border-[#27272A] bg-[#111113] px-3.5 lg:flex">
             <div className="flex min-w-0 items-center gap-3">
               <h1 className="truncate text-xs font-semibold tracking-tight text-[#FAFAFA]">
                 NH-16 Dispatch Command
               </h1>
-              <span className="hidden font-mono-data text-[10px] tabular-nums text-[#71717A] sm:inline">
+              <span className="font-mono-data text-[10px] tabular-nums text-[#71717A]">
                 {activeLat.toFixed(4)}, {activeLon.toFixed(4)}
                 {activeIncident ? ` · ${activeIncident.id}` : " · Khordha Bypass"}
               </span>
             </div>
             <div className="flex shrink-0 items-center gap-2.5">
-              <span className="hidden font-mono-data text-[10px] text-[#A1A1AA] sm:inline">
+              <span className="font-mono-data text-[10px] text-[#A1A1AA]">
                 OPT: <strong className="text-[#FAFAFA]">{routing.optimal.hospital.shortName}</strong>
               </span>
               <Link
@@ -284,7 +331,8 @@ export default function DispatchPage() {
               </Link>
             </div>
           </div>
-          <div className="relative flex-1 min-h-[420px] lg:min-h-0">
+
+          <div className="relative flex-1 min-h-0">
             <NH16Map
               crashLat={activeLat}
               crashLon={activeLon}
@@ -294,17 +342,58 @@ export default function DispatchPage() {
               naiveRoute={naiveRoute}
               optimalRoute={optimalRoute}
             />
+
+            {/* Mobile Uber-style Bottom Summary Card */}
+            <div className="absolute inset-x-3 bottom-3 z-[450] rounded-2xl border border-[#27272A] bg-[#111113]/95 p-3.5 shadow-2xl backdrop-blur-xl lg:hidden">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-semibold text-[#FAFAFA]">
+                    {routing.optimal.hospital.shortName}
+                  </div>
+                  <div className="mt-0.5 font-mono-data text-[11px] tabular-nums text-[#A1A1AA]">
+                    <span className="text-[#10B981]">
+                      {routing.minutesSaved >= 0 ? "+" : ""}
+                      {routing.minutesSaved.toFixed(1)}m saved
+                    </span>{" "}
+                    · {routing.survivalGainRatio.toFixed(2)}x
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobilePane("router")}
+                  className="shrink-0 rounded-lg border border-[#27272A] bg-[#18181B] px-2.5 py-1.5 text-[11px] font-medium text-[#D4D4D8]"
+                >
+                  Details
+                </button>
+              </div>
+              <button
+                type="button"
+                disabled={dispatching}
+                onClick={handleDispatch}
+                className="mt-2.5 flex min-h-[48px] w-full touch-manipulation items-center justify-center rounded-xl bg-[#FFFFFF] px-4 text-xs font-semibold text-[#09090B] transition-all active:scale-[0.98] disabled:opacity-60"
+              >
+                {dispatching
+                  ? "Transmitting..."
+                  : `Arm Dispatch to ${routing.optimal.hospital.shortName}`}
+              </button>
+            </div>
           </div>
         </section>
 
-        <RouteInspector
-          routing={routing}
-          environment={environment}
-          onEnvironmentChange={setEnvironment}
-          onDispatch={handleDispatch}
-          dispatching={dispatching}
-          dispatchedHospitalName={dispatchedNotice}
-        />
+        <div
+          className={`${
+            mobilePane === "router" ? "flex" : "hidden"
+          } h-full flex-col overflow-hidden lg:flex`}
+        >
+          <RouteInspector
+            routing={routing}
+            environment={environment}
+            onEnvironmentChange={setEnvironment}
+            onDispatch={handleDispatch}
+            dispatching={dispatching}
+            dispatchedHospitalName={dispatchedNotice}
+          />
+        </div>
       </main>
 
       <SmsIngestModal

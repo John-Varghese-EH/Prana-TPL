@@ -26,15 +26,15 @@ interface TriageTileGridProps {
 }
 
 const CARD =
-  "rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] sm:p-6 dark:border-white/[0.07] dark:bg-[#0E0E11] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]";
+  "rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] sm:p-6 dark:border-white/[0.07] dark:bg-[#0E0E11] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]";
 const HEADER =
   "flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-600 dark:text-zinc-400";
 const BIT_TAG =
   "font-mono-data text-[11px] text-slate-500 dark:text-zinc-600";
 const BTN_BASE =
-  "min-h-[54px] rounded-xl border px-4 py-3 text-sm font-semibold transition-all duration-150 active:scale-[0.985]";
+  "min-h-[54px] touch-manipulation rounded-xl border px-3 py-3 text-sm font-semibold transition-all duration-150 active:scale-[0.98] sm:px-4";
 const NEUTRAL_ACTIVE =
-  "border-[#18181B] bg-[#18181B] text-white shadow-[0_2px_10px_rgba(0,0,0,0.15),inset_0_1px_0_rgba(255,255,255,0.15)] dark:border-white/80 dark:bg-[#F4F4F5] dark:text-[#09090B] dark:shadow-[0_2px_12px_rgba(255,255,255,0.12),inset_0_1px_0_rgba(255,255,255,1)]";
+  "border-slate-900 bg-slate-900 text-white shadow-[0_2px_10px_rgba(15,23,42,0.2)] dark:border-white dark:bg-zinc-100 dark:text-zinc-950 dark:shadow-[0_2px_12px_rgba(255,255,255,0.12),inset_0_1px_0_rgba(255,255,255,1)]";
 const SEVERE_ACTIVE =
   "border-[#F87171]/40 bg-gradient-to-b from-[#EF4444] to-[#DC2626] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_18px_-4px_rgba(220,38,38,0.55)]";
 const INACTIVE =
@@ -71,7 +71,15 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
                   active ? (severe ? SEVERE_ACTIVE : NEUTRAL_ACTIVE) : INACTIVE
                 }`}
               >
-                <span className="font-mono-data mb-0.5 text-[10px] tracking-widest opacity-55">
+                <span
+                  className={`font-mono-data mb-0.5 text-[10px] tracking-widest ${
+                    active
+                      ? severe
+                        ? "text-white/75"
+                        : "text-white/70 dark:text-zinc-950/60"
+                      : "text-slate-500 dark:text-zinc-500"
+                  }`}
+                >
                   {["A", "V", "P", "U"][level]}
                 </span>
                 <span className="leading-none">{strings.avpuOptions[level]}</span>
@@ -119,7 +127,7 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
           </h2>
           <span className={BIT_TAG}>BIT 5-7</span>
         </div>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
           {([0, 1, 2] as HeadInjuryLevel[]).map((level) => {
             const active = triage.headInjury === level;
             const severe = level === 2;
@@ -128,7 +136,7 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
                 key={level}
                 type="button"
                 onClick={() => update({ headInjury: level })}
-                className={`${BTN_BASE} flex items-center justify-center text-center ${
+                className={`${BTN_BASE} flex items-center justify-center px-2 text-center text-xs sm:px-4 sm:text-sm ${
                   active ? (severe ? SEVERE_ACTIVE : NEUTRAL_ACTIVE) : INACTIVE
                 }`}
               >
@@ -210,7 +218,7 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
                 key={v}
                 type="button"
                 onClick={() => update({ vehicleClass: v })}
-                className={`${BTN_BASE} flex items-center justify-center text-center ${
+                className={`${BTN_BASE} flex items-center justify-center text-center last:col-span-2 sm:last:col-span-1 ${
                   active ? NEUTRAL_ACTIVE : INACTIVE
                 }`}
               >
