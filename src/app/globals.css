@@ -37,6 +37,21 @@
   --radius-control: 13px;
 }
 
+/* Optical G3 continuous curvature (graceful fallback to border-radius) */
+@supports (corner-shape: squircle) {
+  .prana-squircle,
+  .prana-tray-light,
+  .prana-tray-dark,
+  .prana-card-light,
+  .prana-card-dark,
+  .rounded-lg,
+  .rounded-xl,
+  .rounded-2xl,
+  .rounded-3xl {
+    corner-shape: squircle;
+  }
+}
+
 html,
 body {
   background-color: var(--canvas);
@@ -418,6 +433,15 @@ body {
 }
 :root[data-theme="light"] .leaflet-tooltip-right::before {
   border-right-color: #e4e4e7 !important;
+}
+
+/* Solid white button immune to theme background/text remaps */
+.prana-btn-white {
+  background-color: #fafafa;
+  color: #09090b;
+}
+.prana-btn-white:hover {
+  background-color: #e4e4e7;
 }
 
 /* Global dark theme overrides */

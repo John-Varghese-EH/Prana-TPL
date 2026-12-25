@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Instrument_Serif, Inter, JetBrains_Mono } from "next/font/google";
 import "leaflet/dist/leaflet.css";
 import "@/app/globals.css";
 import { AuthProvider } from "@/components/controls/AuthProvider";
@@ -12,6 +12,14 @@ const inter = Inter({
   display: "swap",
 });
 
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-serif",
+  display: "swap",
+});
+
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains-mono",
@@ -19,9 +27,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PranaTPL | Pre-Hospital Trauma Dispatch & Survival Routing",
+  title: "PranaTPL | Road Crash Triage & Emergency Routing",
   description:
-    "Offline-resilient 108/112 pre-hospital trauma dispatch and capability-weighted hospital routing platform.",
+    "Offline-resilient 108/112 roadside triage in 8 languages, 31-byte SMS failover, and live hospital-readiness routing.",
   manifest: "/manifest.json",
   icons: {
     icon: "/icon.svg",
@@ -55,7 +63,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <head>
