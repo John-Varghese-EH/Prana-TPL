@@ -1,17 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Building2, ShieldCheck } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Building2, Check, ChevronDown, Search, ShieldCheck } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
 import { CapacityHeartbeat } from "@/components/hospital/CapacityHeartbeat";
 import { StandardsModal } from "@/components/hospital/StandardsModal";
 import { TraumaBriefCard } from "@/components/hospital/TraumaBriefCard";
-import { mergeAllHospitals, NH16_HOSPITALS } from "@/lib/data/nh16Hospitals";
+import {
+  mergeAllHospitals,
+  NH16_DEFAULT_CRASH_PIN,
+  NH16_HOSPITALS,
+} from "@/lib/data/nh16Hospitals";
 import {
   patchIncident,
   subscribeHospitalStatuses,
   subscribeIncidents,
   upsertHospitalStatus,
+  upsertIncident,
 } from "@/lib/firebase/repository";
 import { calculateSurvivalRouting } from "@/lib/routing/survivalEngine";
 import { buildEdarPreReport } from "@/lib/standards/edarBuilder";
@@ -22,12 +27,17 @@ export default function HospitalPage() {
   const [selectedHospitalId, setSelectedHospitalId] = useState(
     "aiims-bhubaneswar"
   );
+  const [comboOpen, setComboOpen] = useState(false);
   const [facilityQuery, setFacilityQuery] = useState("");
+  const comboRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
   const [hospitalStatuses, setHospitalStatuses] = useState<
     Record<string, HospitalLiveStatus>
   >({});
   const [incidents, setIncidents] = useState<IncidentRecord[]>([]);
   const [saving, setSaving] = useState(false);
+  const [simulating, setSimulating] = useState(false);
 
   const [modalState, setModalState] = useState<{
     open: boolean;
@@ -49,6 +59,29 @@ export default function HospitalPage() {
     return () => {
       unsubHosp();
       unsubInc();
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setComboOpen(true);
+        setTimeout(() => searchRef.current?.focus(), 20);
+      } else if (e.key === "Escape") {
+        setComboOpen(false);
+      }
+    };
+    const onClickOutside = (e: MouseEvent) => {
+      if (comboRef.current && !comboRef.current.contains(e.target as Node)) {
+        setComboOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("mousedown", onClickOutside);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("mousedown", onClickOutside);
     };
   }, []);
 
@@ -90,6 +123,63 @@ export default function HospitalPage() {
     }
   };
 
+  const handleSimulateInbound = async () => {
+    setSimulating(true);
+    try {
+      const nowMs = Date.now();
+      const numericId = Math.floor(10000000 + Math.random() * 89999999);
+      const id = `PRN-${numericId.toString(16).toUpperCase().padStart(8, "0")}`;
+      const record: IncidentRecord = {
+        id,
+        incidentNumericId: numericId,
+        createdAt: nowMs,
+        updatedAt: nowMs,
+        dispatchedAt: nowMs,
+        source: "ONLINE_PWA",
+        lat: NH16_DEFAULT_CRASH_PIN.lat,
+        lon: NH16_DEFAULT_CRASH_PIN.lon,
+        peakImpactG10: 142,
+        deltaVKmh: 62,
+        tiltDeg: 74,
+        classifierConfidence: 255,
+        triage: {
+          avpu: 3,
+          airwayCompromise: true,
+          bleeding: 2,
+          headInjury: 2,
+          helmetWorn: false,
+          victimCount: 1,
+          vehicleClass: 1,
+          unconscious: true,
+          entrapped: false,
+        },
+        rawSms: "PRANA1|AQFgqPQMGLkO1tFqaQ6gDwAA/0lPTwAAAAAAAAAAAAAAAFJ4",
+        crcHex: "0x5278",
+        rahVeerOptIn: true,
+        reporterHashHex: "SIMULATED-108",
+        status: "DISPATCHED",
+        assignedHospitalId: selectedHospital.id,
+        assignedHospitalName: selectedHospital.name,
+        ambulanceType: "TYPE_D_ALS",
+        etaMinutes: 11.4,
+        tDefMinutes: 18.2,
+        survivalScore: 0.842,
+        pmRahatWindowHours: 24,
+      };
+      record.fhirBundle = buildFhirR4Bundle(
+        record,
+        selectedHospital
+      ) as unknown as Record<string, unknown>;
+      record.edarPreReport = buildEdarPreReport(
+        record,
+        selectedHospital
+      ) as unknown as Record<string, unknown>;
+      await upsertIncident(record);
+    } finally {
+      setSimulating(false);
+    }
+  };
+
   const handleAcceptArrival = async (inc: IncidentRecord) => {
     await patchIncident(inc.id, { status: "ARRIVED" });
   };
@@ -118,153 +208,233 @@ export default function HospitalPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#F2F2F7] text-[#09090B]">
-      <TopNav variant="light" />
+    <div className="min-h-[100dvh] bg-[#09090B] text-[#FAFAFA]">
+      <TopNav />
 
-      <main className="mx-auto max-w-5xl px-4 py-6">
-        <div className="flex flex-col justify-between gap-4 border-b border-[#E4E4E7] pb-5 sm:flex-row sm:items-end">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-medium text-[#52525B]">
-              <Building2 className="h-4 w-4 text-[#059669]" strokeWidth={1.75} />
-              Receiving Emergency Department Console
-            </div>
-            <h1 className="mt-1 text-xl font-semibold tracking-[-0.025em] text-[#09090B]">
-              {selectedHospital.name}
-            </h1>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#52525B]">
-              <span>{selectedHospital.level}</span>
-              <span>|</span>
-              <span className="font-mono-data">
-                TPL {selectedHospital.tplScore.toFixed(2)}
-              </span>
+      <main className="mx-auto max-w-6xl space-y-5 px-4 py-5">
+        {/* Unified Facility Command Header */}
+        <div className="flex flex-col justify-between gap-4 border-b border-[#27272A] pb-4 sm:flex-row sm:items-center">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-[11px] font-medium text-[#71717A]">
+              <Building2 className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
+              <span>Receiving ER Console</span>
               {selectedHospital.pmRahatEmpaneled && (
                 <>
-                  <span>|</span>
-                  <span className="inline-flex items-center gap-1 font-medium text-[#059669]">
-                    <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    PM-RAHAT Empaneled
+                  <span className="text-[#3F3F46]">·</span>
+                  <span className="inline-flex items-center gap-1 text-[#10B981]">
+                    <ShieldCheck className="h-3 w-3" strokeWidth={1.75} />
+                    PM-RAHAT
                   </span>
                 </>
               )}
             </div>
-          </div>
-
-          <div className="w-full space-y-2 sm:w-80">
-            <label
-              htmlFor="hospital-selector"
-              className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#52525B]"
-            >
-              Active Facility ({filteredHospitals.length})
-            </label>
-            <input
-              type="search"
-              value={facilityQuery}
-              onChange={(e) => setFacilityQuery(e.target.value)}
-              placeholder="Filter by name, city, or level..."
-              aria-label="Filter facilities"
-              className="w-full rounded-xl border border-[#D4D4D8] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#09090B] focus:border-[#2563EB] focus:outline-none"
-            />
-            <select
-              id="hospital-selector"
-              value={selectedHospitalId}
-              onChange={(e) => setSelectedHospitalId(e.target.value)}
-              className="w-full rounded-xl border border-[#D4D4D8] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#09090B] focus:border-[#2563EB] focus:outline-none"
-            >
-              {filteredHospitals.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.name} (TPL {h.tplScore.toFixed(2)})
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="mt-5 space-y-5">
-          {selectedHospital.isStale && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D97706]/35 bg-[#FFFBEB] px-4 py-3 text-xs text-[#92400E]">
-              <span>
-                <strong>Capacity Watchdog:</strong> No heartbeat received for over 4
-                hours. Dispatch routing marks this facility stale until refreshed.
+            <div className="mt-1 flex flex-wrap items-baseline gap-2.5">
+              <h1 className="truncate text-lg font-semibold tracking-tight text-[#FAFAFA]">
+                {selectedHospital.name}
+              </h1>
+              <span className="font-mono-data text-xs text-[#71717A]">
+                {selectedHospital.level}
               </span>
-              <button
-                type="button"
-                onClick={() =>
-                  handleStatusUpdate({
-                    ...selectedHospital.liveStatus,
-                    lastHeartbeatAt: Date.now(),
-                    updatedBy: "watchdog-ping",
-                  })
-                }
-                className="prana-press rounded-full bg-[#D97706] px-3.5 py-1.5 font-semibold text-white hover:bg-[#B45309]"
-              >
-                Ping Heartbeat Now
-              </button>
-            </div>
-          )}
-
-          <CapacityHeartbeat
-            hospital={selectedHospital}
-            saving={saving}
-            onUpdate={handleStatusUpdate}
-          />
-
-          <section>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-[#09090B]">
-                Incoming Pre-Arrival Trauma Briefs ({incomingIncidents.length})
-              </h2>
-              <span className="font-mono-data text-[11px] text-[#52525B]">
-                Filtered by {selectedHospital.id}
+              <span className="font-mono-data rounded border border-[#27272A] bg-[#18181B] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#FAFAFA]">
+                TPL {selectedHospital.tplScore.toFixed(2)}
               </span>
             </div>
+          </div>
 
-            {incomingIncidents.length === 0 ? (
-              <div className="prana-card-light border-dashed p-8 text-center">
-                <p className="text-sm font-medium text-[#09090B]">
-                  No ambulances currently inbound to {selectedHospital.shortName}
-                </p>
-                <p className="mt-1 text-xs text-[#52525B]">
-                  Dispatch an incident from the Dispatch Command workspace to stream
-                  live pre-arrival briefs, standby checklists, and HL7 FHIR R4 bundles.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {incomingIncidents.map((inc) => (
-                  <TraumaBriefCard
-                    key={inc.id}
-                    incident={inc}
-                    onAccept={() => handleAcceptArrival(inc)}
-                    onRedirect={() => handleRedirectNextBest(inc)}
-                    onInspectFhir={() =>
-                      setModalState({
-                        open: true,
-                        title: `HL7 FHIR R4 Message Bundle (${inc.id})`,
-                        subtitle:
-                          "Anonymous trauma ID, Encounter, clinical Observations, and STAT ServiceRequests.",
-                        filename: `fhir-${inc.id.toLowerCase()}.json`,
-                        payload:
-                          inc.fhirBundle ?? buildFhirR4Bundle(inc, selectedHospital),
-                      })
-                    }
-                    onInspectEdar={() =>
-                      setModalState({
-                        open: true,
-                        title: `eDAR Police Pre-Report (${inc.id})`,
-                        subtitle:
-                          "Structured crash pre-report with DPDP Act 2023 Section 7(f) metadata.",
-                        filename: `edar-${inc.id.toLowerCase()}.json`,
-                        payload:
-                          inc.edarPreReport ??
-                          buildEdarPreReport(inc, selectedHospital),
-                      })
-                    }
+          {/* Single Unified Searchable Combobox (⌘K style) */}
+          <div ref={comboRef} className="relative w-full sm:w-80">
+            <button
+              type="button"
+              onClick={() => {
+                setComboOpen((v) => !v);
+                setTimeout(() => searchRef.current?.focus(), 20);
+              }}
+              aria-haspopup="listbox"
+              aria-expanded={comboOpen}
+              className="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-[#27272A] bg-[#111113] px-3 text-xs text-[#FAFAFA] transition-colors hover:border-[#3F3F46]"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <Search className="h-3.5 w-3.5 shrink-0 text-[#71717A]" strokeWidth={1.75} />
+                <span className="truncate">{selectedHospital.shortName}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-1.5">
+                <kbd className="rounded border border-[#27272A] bg-[#18181B] px-1.5 py-0.5 font-mono-data text-[9px] text-[#71717A]">
+                  ⌘K
+                </kbd>
+                <ChevronDown className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
+              </span>
+            </button>
+
+            {comboOpen && (
+              <div className="absolute right-0 top-full z-50 mt-1.5 w-full overflow-hidden rounded-lg border border-[#27272A] bg-[#111113] shadow-2xl">
+                <div className="flex items-center gap-2 border-b border-[#27272A] px-3 py-2">
+                  <Search className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
+                  <input
+                    ref={searchRef}
+                    type="search"
+                    value={facilityQuery}
+                    onChange={(e) => setFacilityQuery(e.target.value)}
+                    placeholder="Switch facility by name, city, level..."
+                    className="w-full bg-transparent text-xs text-[#FAFAFA] placeholder:text-[#52525B] focus:outline-none"
                   />
-                ))}
+                </div>
+                <ul role="listbox" className="max-h-64 divide-y divide-[#27272A] overflow-y-auto">
+                  {filteredHospitals.map((h) => {
+                    const active = h.id === selectedHospitalId;
+                    return (
+                      <li key={h.id}>
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          onClick={() => {
+                            setSelectedHospitalId(h.id);
+                            setComboOpen(false);
+                            setFacilityQuery("");
+                          }}
+                          className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors ${
+                            active
+                              ? "bg-[#18181B] text-[#FAFAFA]"
+                              : "text-[#A1A1AA] hover:bg-[#18181B]/70 hover:text-[#FAFAFA]"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate font-medium">{h.name}</div>
+                            <div className="text-[10px] text-[#52525B]">
+                              {h.city} · {h.level}
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <span className="font-mono-data text-[10px] tabular-nums text-[#71717A]">
+                              {h.tplScore.toFixed(2)}
+                            </span>
+                            {active && (
+                              <Check className="h-3.5 w-3.5 text-[#10B981]" strokeWidth={2} />
+                            )}
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {filteredHospitals.length === 0 && (
+                    <li className="px-3 py-4 text-center text-xs text-[#52525B]">
+                      No facilities match &ldquo;{facilityQuery}&rdquo;
+                    </li>
+                  )}
+                </ul>
               </div>
             )}
-          </section>
+          </div>
         </div>
+
+        {selectedHospital.isStale && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#D97706]/40 bg-[#111113] px-4 py-2.5 text-xs text-[#D97706]">
+            <span>
+              <strong>Capacity Watchdog:</strong> No heartbeat received for over 4
+              hours. Dispatch routing marks this facility stale until refreshed.
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                handleStatusUpdate({
+                  ...selectedHospital.liveStatus,
+                  lastHeartbeatAt: Date.now(),
+                  updatedBy: "watchdog-ping",
+                })
+              }
+              className="h-7 rounded-md bg-[#FAFAFA] px-3 text-[11px] font-semibold text-[#09090B] hover:bg-[#E4E4E7]"
+            >
+              Ping Heartbeat Now
+            </button>
+          </div>
+        )}
+
+        <CapacityHeartbeat
+          hospital={selectedHospital}
+          saving={saving}
+          onUpdate={handleStatusUpdate}
+        />
+
+        {/* Pre-Arrival Standby Board */}
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#FAFAFA]">
+                Pre-Arrival Standby Board
+              </h2>
+              <span className="font-mono-data text-[10px] tabular-nums text-[#71717A]">
+                ({incomingIncidents.length} inbound)
+              </span>
+            </div>
+            <span className="font-mono-data text-[10px] text-[#52525B]">
+              {selectedHospital.id}
+            </span>
+          </div>
+
+          {incomingIncidents.length === 0 ? (
+            <div className="overflow-hidden rounded-lg border border-[#27272A] bg-[#111113]">
+              <div className="grid grid-cols-5 border-b border-[#27272A] bg-[#09090B] px-4 py-2 font-mono-data text-[10px] uppercase tracking-[0.06em] text-[#52525B]">
+                <span>ETA</span>
+                <span>Unit</span>
+                <span>Severity</span>
+                <span>Protocol</span>
+                <span className="text-right">FHIR R4</span>
+              </div>
+              <div className="flex flex-col items-center justify-center gap-3 px-4 py-12 text-center">
+                <p className="text-xs font-medium text-[#A1A1AA]">
+                  Standby · No ambulances currently inbound to{" "}
+                  {selectedHospital.shortName}
+                </p>
+                <p className="max-w-md text-[11px] text-[#52525B]">
+                  Dispatched units stream live pre-arrival briefs, trauma standby
+                  checklists, and HL7 FHIR R4 bundles directly into this board.
+                </p>
+                <button
+                  type="button"
+                  disabled={simulating}
+                  onClick={handleSimulateInbound}
+                  className="mt-1 inline-flex h-8 items-center rounded-md border border-[#27272A] bg-[#18181B] px-3 text-[11px] font-medium text-[#FAFAFA] transition-colors hover:border-[#3F3F46] disabled:opacity-50"
+                >
+                  {simulating ? "Simulating..." : "Simulate Inbound Brief"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {incomingIncidents.map((inc) => (
+                <TraumaBriefCard
+                  key={inc.id}
+                  incident={inc}
+                  onAccept={() => handleAcceptArrival(inc)}
+                  onRedirect={() => handleRedirectNextBest(inc)}
+                  onInspectFhir={() =>
+                    setModalState({
+                      open: true,
+                      title: `HL7 FHIR R4 Message Bundle (${inc.id})`,
+                      subtitle:
+                        "Anonymous trauma ID, Encounter, clinical Observations, and STAT ServiceRequests.",
+                      filename: `fhir-${inc.id.toLowerCase()}.json`,
+                      payload:
+                        inc.fhirBundle ?? buildFhirR4Bundle(inc, selectedHospital),
+                    })
+                  }
+                  onInspectEdar={() =>
+                    setModalState({
+                      open: true,
+                      title: `eDAR Police Pre-Report (${inc.id})`,
+                      subtitle:
+                        "Structured crash pre-report with DPDP Act 2023 Section 7(f) metadata.",
+                      filename: `edar-${inc.id.toLowerCase()}.json`,
+                      payload:
+                        inc.edarPreReport ??
+                        buildEdarPreReport(inc, selectedHospital),
+                    })
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </section>
       </main>
 
       <StandardsModal

@@ -41,7 +41,7 @@ function MapViewportSync({
       [Math.min(crashLat, optimalLat) - 0.03, Math.min(crashLon, optimalLon) - 0.03],
       [Math.max(crashLat, optimalLat) + 0.03, Math.max(crashLon, optimalLon) + 0.03],
     ];
-    map.fitBounds(bounds, { padding: [36, 36], maxZoom: 13 });
+    map.fitBounds(bounds, { padding: [44, 44], maxZoom: 13 });
   }, [map, crashLat, crashLon, optimalLat, optimalLon]);
 
   return null;
@@ -80,7 +80,7 @@ export default function NH16Map({
       : []);
 
   return (
-    <div className="relative h-full min-h-[420px] w-full overflow-hidden rounded-[14px] border border-[#E4E4E7]">
+    <div className="relative h-full w-full overflow-hidden bg-[#09090B]">
       <MapContainer
         center={[20.22, 85.75]}
         zoom={11}
@@ -89,7 +89,9 @@ export default function NH16Map({
       >
         <TileLayer
           key={isDark ? "dark" : "light"}
-          attribution='&copy; OpenStreetMap contributors &copy; CARTO'
+          attribution="&copy; OpenStreetMap contributors &copy; CARTO"
+          subdomains="abcd"
+          maxZoom={19}
           url={
             isDark
               ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
@@ -112,20 +114,20 @@ export default function NH16Map({
             positions={naiveLine}
             pathOptions={{
               color: "#D97706",
-              weight: 3.5,
+              weight: 3,
               opacity: 0.9,
-              dashArray: "8 8",
+              dashArray: "6 6",
             }}
           />
         )}
 
-        {/* PranaTPL Optimal Route (Solid Medical Blue) */}
+        {/* PranaTPL Optimal Route (Solid Blue) */}
         {optimalLine.length > 1 && (
           <Polyline
             positions={optimalLine}
             pathOptions={{
-              color: "#2563EB",
-              weight: 5,
+              color: "#3B82F6",
+              weight: 4,
               opacity: 0.95,
             }}
           />
@@ -134,23 +136,23 @@ export default function NH16Map({
         {/* Active Crash Pin */}
         <CircleMarker
           center={[crashLat, crashLon]}
-          radius={9}
+          radius={8}
           pathOptions={{
-            color: "#FFFFFF",
-            weight: 2.5,
-            fillColor: "#DC2626",
+            color: "#FAFAFA",
+            weight: 2,
+            fillColor: "#EF4444",
             fillOpacity: 1,
           }}
         >
           <Tooltip direction="top" offset={[0, -8]} permanent>
-            <span className="font-mono-data text-[10px] font-semibold text-[#DC2626]">
+            <span className="font-mono-data text-[10px] font-semibold tracking-[0.04em] text-[#EF4444]">
               INCIDENT SITE
             </span>
           </Tooltip>
           <Popup>
             <div className="space-y-1 text-xs">
-              <div className="font-semibold text-[#09090B]">Active Crash Location</div>
-              <div className="font-mono-data text-[11px] text-[#52525B]">
+              <div className="font-semibold text-[#FAFAFA]">Active Crash Location</div>
+              <div className="font-mono-data text-[11px] tabular-nums text-[#A1A1AA]">
                 {crashLat.toFixed(5)}, {crashLon.toFixed(5)}
               </div>
             </div>
@@ -164,19 +166,19 @@ export default function NH16Map({
           const isNaive = hospital.id === naiveId;
           const statusColor =
             hospital.liveStatus.status === "RED"
-              ? "#DC2626"
+              ? "#EF4444"
               : hospital.liveStatus.status === "AMBER"
               ? "#D97706"
-              : "#059669";
+              : "#10B981";
 
           return (
             <CircleMarker
               key={hospital.id}
               center={[hospital.lat, hospital.lon]}
-              radius={isOptimal ? 10 : isNaive ? 8 : 6.5}
+              radius={isOptimal ? 9 : isNaive ? 7.5 : 6}
               pathOptions={{
-                color: isOptimal ? "#2563EB" : isNaive ? "#D97706" : "#FFFFFF",
-                weight: isOptimal ? 3 : 2,
+                color: isOptimal ? "#FAFAFA" : isNaive ? "#D97706" : "#27272A",
+                weight: isOptimal ? 2.5 : 1.5,
                 fillColor: statusColor,
                 fillOpacity: 0.95,
               }}
@@ -184,36 +186,36 @@ export default function NH16Map({
               {(isOptimal || isNaive) && (
                 <Tooltip direction="right" offset={[10, 0]} permanent>
                   <div className="leading-tight">
-                    <div className="text-[10px] font-semibold text-[#09090B]">
+                    <div className="text-[10px] font-semibold text-[#FAFAFA]">
                       {hospital.shortName}
                     </div>
-                    <div className="font-mono-data text-[9px] text-[#52525B]">
+                    <div className="font-mono-data text-[9px] tabular-nums text-[#A1A1AA]">
                       {isOptimal ? "OPTIMAL" : "NEAREST"} | TPL {hospital.tplScore.toFixed(2)}
                     </div>
                   </div>
                 </Tooltip>
               )}
               <Popup>
-                <div className="min-w-[190px] space-y-1 text-xs">
-                  <div className="font-semibold text-[#09090B]">{hospital.name}</div>
-                  <div className="text-[11px] text-[#52525B]">{hospital.level}</div>
-                  <div className="grid grid-cols-2 gap-1 pt-1 font-mono-data text-[10px]">
-                    <span className="rounded bg-[#F4F4F5] px-1.5 py-0.5">
+                <div className="min-w-[200px] space-y-1.5 text-xs">
+                  <div className="font-semibold text-[#FAFAFA]">{hospital.name}</div>
+                  <div className="text-[10px] text-[#71717A]">{hospital.level}</div>
+                  <div className="grid grid-cols-2 gap-1 pt-0.5 font-mono-data text-[10px] tabular-nums">
+                    <span className="rounded border border-[#27272A] bg-[#18181B] px-1.5 py-0.5 text-[#FAFAFA]">
                       TPL {hospital.tplScore.toFixed(2)}
                     </span>
-                    <span className="rounded bg-[#F4F4F5] px-1.5 py-0.5">
+                    <span className="rounded border border-[#27272A] bg-[#18181B] px-1.5 py-0.5 text-[#FAFAFA]">
                       ER {hospital.liveStatus.status}
                     </span>
-                    <span className="rounded bg-[#F4F4F5] px-1.5 py-0.5">
+                    <span className="rounded border border-[#27272A] bg-[#18181B] px-1.5 py-0.5 text-[#FAFAFA]">
                       S {(entry.survivalScore * 100).toFixed(1)}%
                     </span>
-                    <span className="rounded bg-[#F4F4F5] px-1.5 py-0.5">
+                    <span className="rounded border border-[#27272A] bg-[#18181B] px-1.5 py-0.5 text-[#FAFAFA]">
                       T_def {entry.tDefMin.toFixed(1)}m
                     </span>
                   </div>
-                  <div className="pt-1 text-[10px] text-[#52525B]">
-                    CT: {hospital.liveStatus.ctOperational ? "Ready" : "Offline"} | Blood:{" "}
-                    {hospital.liveStatus.bloodBankReady ? "Ready" : "No"} | Neuro:{" "}
+                  <div className="pt-0.5 font-mono-data text-[10px] text-[#A1A1AA]">
+                    CT: {hospital.liveStatus.ctOperational ? "Ready" : "Offline"} · Blood:{" "}
+                    {hospital.liveStatus.bloodBankReady ? "Ready" : "No"} · Neuro:{" "}
                     {hospital.hasNeurosurgery ? "Yes" : "No"}
                   </div>
                 </div>
@@ -223,24 +225,24 @@ export default function NH16Map({
         })}
       </MapContainer>
 
-      {/* Clean Legend Overlay */}
-      <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3 rounded-xl border border-[#E4E4E7] bg-[#FFFFFF]/90 px-3 py-1.5 text-[11px] font-medium text-[#09090B] backdrop-blur-md">
+      {/* Dark Glass Legend Overlay */}
+      <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3 rounded-md border border-[#27272A] bg-[#09090B]/90 px-3 py-1.5 text-[10px] font-medium text-[#FAFAFA] backdrop-blur-md">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-0.5 w-4 rounded bg-[#2563EB]" />
-          PranaTPL Optimal ({optimalRoute?.source === "OSRM_LIVE" ? "OSRM" : "Fallback"})
+          <span className="h-[2px] w-3.5 bg-[#3B82F6]" />
+          Optimal ({optimalRoute?.source === "OSRM_LIVE" ? "OSRM" : "Fallback"})
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-0.5 w-4 border-t-2 border-dashed border-[#D97706]" />
-          Naive Nearest
+        <span className="inline-flex items-center gap-1.5 text-[#A1A1AA]">
+          <span className="h-0 w-3.5 border-t border-dashed border-[#D97706]" />
+          Nearest
         </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-[#059669]" /> Green
+        <span className="inline-flex items-center gap-1 text-[#A1A1AA]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" /> Green
         </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-[#D97706]" /> Amber
+        <span className="inline-flex items-center gap-1 text-[#A1A1AA]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" /> Amber
         </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-[#DC2626]" /> Red
+        <span className="inline-flex items-center gap-1 text-[#A1A1AA]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#EF4444]" /> Red
         </span>
       </div>
     </div>

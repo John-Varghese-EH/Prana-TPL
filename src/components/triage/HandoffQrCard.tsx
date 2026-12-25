@@ -35,39 +35,37 @@ export function HandoffQrCard({ rawSms, incidentId }: HandoffQrCardProps) {
   }, [rawSms]);
 
   return (
-    <section className="prana-card-light p-4">
+    <section className="rounded-lg border border-[#27272A] bg-[#111113] p-4">
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
-        <div className="shrink-0 overflow-hidden rounded-2xl border border-black/[0.08] bg-white p-2 shadow-sm dark:border-transparent">
+        <div className="shrink-0 overflow-hidden rounded-md border border-[#27272A] bg-white p-1.5">
           {dataUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={dataUrl}
               alt={`Offline handoff QR code for ${incidentId}`}
-              width={132}
-              height={132}
-              className="block h-[132px] w-[132px]"
+              width={116}
+              height={116}
+              className="block h-[116px] w-[116px]"
             />
           ) : (
-            <div className="flex h-[132px] w-[132px] items-center justify-center text-xs text-[#52525B]">
+            <div className="flex h-[116px] w-[116px] items-center justify-center text-[11px] text-[#52525B]">
               Generating...
             </div>
           )}
         </div>
 
         <div className="min-w-0 flex-1 text-center sm:text-left">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.04em] text-[#52525B] dark:text-[#A1A1AA]">
-            <QrCode className="h-3.5 w-3.5 text-[#047857] dark:text-[#34D399]" strokeWidth={1.75} />
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#D4D4D8]">
+            <QrCode className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
             Offline Ambulance Handoff QR
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-[#3F3F46] dark:text-[#D4D4D8]">
+          <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
             Scan with any arriving ambulance tablet or ER reader to transfer the
             exact 51-character{" "}
-            <span className="font-mono-data text-[#B45309] dark:text-[#FCD34D]">
-              PRANA1|
-            </span>{" "}
+            <span className="font-mono-data text-[#FAFAFA]">PRANA1|</span>{" "}
             triage packet with zero cellular signal.
           </p>
-          <div className="font-mono-data mt-2.5 truncate rounded-lg border border-black/[0.08] bg-[#F7F7FA] px-2.5 py-1.5 text-[10.5px] text-[#52525B] dark:border-white/10 dark:bg-black/40 dark:text-[#A1A1AA]">
+          <div className="font-mono-data mt-2.5 truncate rounded-md border border-[#27272A] bg-[#09090B] px-2.5 py-1.5 text-[10px] text-[#A1A1AA]">
             {rawSms}
           </div>
         </div>

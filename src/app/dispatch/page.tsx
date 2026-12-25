@@ -37,8 +37,8 @@ import type {
 const NH16Map = dynamic(() => import("@/components/dispatch/NH16Map"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full min-h-[420px] items-center justify-center rounded-[14px] border border-[#E4E4E7] bg-[#F4F4F5] text-xs font-medium text-[#52525B]">
-      Loading NH-16 map canvas...
+    <div className="flex h-full min-h-[420px] items-center justify-center bg-[#09090B] font-mono-data text-xs text-[#71717A]">
+      Loading NH-16 tactical map...
     </div>
   ),
 });
@@ -247,66 +247,64 @@ export default function DispatchPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#F2F2F7] text-[#09090B]">
-      <TopNav variant="light" />
+    <div className="flex min-h-[100dvh] flex-col bg-[#09090B] text-[#FAFAFA] lg:h-[100dvh] lg:overflow-hidden">
+      <TopNav />
 
-      <main className="mx-auto max-w-[1600px] px-4 py-4">
-        <div className="grid grid-cols-1 gap-4 lg:h-[calc(100vh-88px)] lg:grid-cols-[290px_1fr_360px]">
-          <IncidentFeed
-            incidents={incidents}
-            selectedId={selectedId}
-            onSelect={(inc) => {
-              setSelectedId(inc.id);
-              setDispatchedNotice(undefined);
-            }}
-            onOpenSmsIngest={() => setSmsModalOpen(true)}
-          />
+      <main className="grid flex-1 grid-cols-1 lg:h-[calc(100vh-48px)] lg:grid-cols-[290px_1fr_360px] lg:overflow-hidden">
+        <IncidentFeed
+          incidents={incidents}
+          selectedId={selectedId}
+          onSelect={(inc) => {
+            setSelectedId(inc.id);
+            setDispatchedNotice(undefined);
+          }}
+          onOpenSmsIngest={() => setSmsModalOpen(true)}
+        />
 
-          <section className="prana-card-light flex flex-col p-2.5">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
-              <div>
-                <h1 className="text-sm font-semibold tracking-[-0.02em] text-[#09090B]">
-                  NH-16 Dispatch Command & Live Routing
-                </h1>
-                <p className="font-mono-data text-[11px] text-[#52525B]">
-                  Pin {activeLat.toFixed(4)}, {activeLon.toFixed(4)}
-                  {!activeIncident ? " (Baseline NH-16 Khordha Bypass)" : ` (${activeIncident.id})`}
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="font-mono-data text-[11px] text-[#52525B]">
-                  Optimal: <strong className="text-[#09090B]">{routing.optimal.hospital.shortName}</strong>
-                </div>
-                <Link
-                  href="/board"
-                  className="prana-press rounded-full border border-black/[0.08] bg-[#F7F7FA] px-2.5 py-1 text-[10.5px] font-semibold text-[#09090B] hover:bg-black/[0.05]"
-                >
-                  Wallboard
-                </Link>
-              </div>
+        <section className="flex min-h-[460px] flex-col bg-[#09090B] lg:min-h-0">
+          <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[#27272A] bg-[#111113] px-3.5">
+            <div className="flex min-w-0 items-center gap-3">
+              <h1 className="truncate text-xs font-semibold tracking-tight text-[#FAFAFA]">
+                NH-16 Dispatch Command
+              </h1>
+              <span className="hidden font-mono-data text-[10px] tabular-nums text-[#71717A] sm:inline">
+                {activeLat.toFixed(4)}, {activeLon.toFixed(4)}
+                {activeIncident ? ` · ${activeIncident.id}` : " · Khordha Bypass"}
+              </span>
             </div>
-            <div className="flex-1">
-              <NH16Map
-                crashLat={activeLat}
-                crashLon={activeLon}
-                rankedHospitals={routing.rankedHospitals}
-                naiveId={naiveHospitalId}
-                optimalId={optimalHospitalId}
-                naiveRoute={naiveRoute}
-                optimalRoute={optimalRoute}
-              />
+            <div className="flex shrink-0 items-center gap-2.5">
+              <span className="hidden font-mono-data text-[10px] text-[#A1A1AA] sm:inline">
+                OPT: <strong className="text-[#FAFAFA]">{routing.optimal.hospital.shortName}</strong>
+              </span>
+              <Link
+                href="/board"
+                className="inline-flex h-6 items-center rounded-md border border-[#27272A] bg-[#18181B] px-2 text-[10px] font-medium text-[#D4D4D8] transition-colors hover:border-[#3F3F46] hover:text-[#FAFAFA]"
+              >
+                Wallboard
+              </Link>
             </div>
-          </section>
+          </div>
+          <div className="relative flex-1 min-h-[420px] lg:min-h-0">
+            <NH16Map
+              crashLat={activeLat}
+              crashLon={activeLon}
+              rankedHospitals={routing.rankedHospitals}
+              naiveId={naiveHospitalId}
+              optimalId={optimalHospitalId}
+              naiveRoute={naiveRoute}
+              optimalRoute={optimalRoute}
+            />
+          </div>
+        </section>
 
-          <RouteInspector
-            routing={routing}
-            environment={environment}
-            onEnvironmentChange={setEnvironment}
-            onDispatch={handleDispatch}
-            dispatching={dispatching}
-            dispatchedHospitalName={dispatchedNotice}
-          />
-        </div>
+        <RouteInspector
+          routing={routing}
+          environment={environment}
+          onEnvironmentChange={setEnvironment}
+          onDispatch={handleDispatch}
+          dispatching={dispatching}
+          dispatchedHospitalName={dispatchedNotice}
+        />
       </main>
 
       <SmsIngestModal

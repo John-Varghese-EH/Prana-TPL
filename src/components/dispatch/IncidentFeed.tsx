@@ -42,27 +42,27 @@ export function IncidentFeed({
       : incidents.filter((inc) => inc.status === statusFilter);
 
   return (
-    <aside className="prana-card-light flex h-full flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b border-[#E4E4E7] px-3.5 py-3">
-        <div>
-          <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-[#09090B]">
+    <aside className="flex h-full flex-col overflow-hidden border-b border-[#27272A] bg-[#111113] lg:border-b-0 lg:border-r">
+      <div className="flex h-11 shrink-0 items-center justify-between border-b border-[#27272A] px-3.5">
+        <div className="flex items-center gap-2">
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#FAFAFA]">
             Incident Queue
           </h2>
-          <p className="font-mono-data text-[11px] text-[#52525B]">
-            {incidents.length} active record{incidents.length === 1 ? "" : "s"}
-          </p>
+          <span className="font-mono-data text-[10px] tabular-nums text-[#71717A]">
+            {incidents.length}
+          </span>
         </div>
         <button
           type="button"
           onClick={onOpenSmsIngest}
-          className="prana-press inline-flex items-center gap-1.5 rounded-lg border border-[#2563EB]/25 bg-[#EFF6FF] px-2.5 py-1.5 text-[11px] font-semibold text-[#1D4ED8] hover:bg-[#DBEAFE]"
+          className="inline-flex h-6 items-center gap-1 rounded-md border border-[#27272A] bg-[#18181B] px-2 text-[10px] font-medium text-[#FAFAFA] transition-colors hover:border-[#3F3F46]"
         >
-          <MessageSquarePlus className="h-3.5 w-3.5" strokeWidth={1.75} />
+          <MessageSquarePlus className="h-3 w-3" strokeWidth={1.75} />
           Ingest SMS
         </button>
       </div>
 
-      <div className="flex items-center gap-1 border-b border-[#E4E4E7] px-2.5 py-2">
+      <div className="flex items-center gap-1 border-b border-[#27272A] px-2.5 py-1.5">
         {(["ALL", "NEW", "DISPATCHED", "ARRIVED"] as const).map((tab) => {
           const active = statusFilter === tab;
           return (
@@ -70,10 +70,10 @@ export function IncidentFeed({
               key={tab}
               type="button"
               onClick={() => setStatusFilter(tab)}
-              className={`prana-press rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+              className={`rounded-md px-2 py-1 text-[10px] font-medium transition-colors ${
                 active
-                  ? "bg-[#09090B] text-[#FAFAFA]"
-                  : "text-[#52525B] hover:bg-black/[0.05]"
+                  ? "bg-[#18181B] text-[#FAFAFA] ring-1 ring-[#3F3F46]"
+                  : "text-[#71717A] hover:text-[#D4D4D8]"
               }`}
             >
               {tab}
@@ -82,15 +82,15 @@ export function IncidentFeed({
         })}
       </div>
 
-      <div className="flex-1 space-y-2 overflow-y-auto p-2.5">
+      <div className="flex-1 divide-y divide-[#27272A] overflow-y-auto">
         {filtered.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA] p-4 text-center">
-            <p className="text-xs font-medium text-[#09090B]">
+          <div className="p-5 text-center">
+            <p className="text-xs font-medium text-[#D4D4D8]">
               {incidents.length === 0
                 ? "No live incidents in queue"
                 : `No ${statusFilter.toLowerCase()} incidents`}
             </p>
-            <p className="mt-1 text-[11px] leading-relaxed text-[#52525B]">
+            <p className="mt-1 text-[11px] leading-relaxed text-[#71717A]">
               Submit a report from Field Triage or click Ingest SMS to decode a
               51-character PRANA1| packet.
             </p>
@@ -99,31 +99,30 @@ export function IncidentFeed({
           filtered.map((inc) => {
             const profile = classifyTraumaProfile(inc.triage);
             const selected = inc.id === selectedId;
-            const badgeClass =
+            const dotColor =
               profile.key === "HEAD_NEURO"
-                ? "border-[#DC2626]/25 bg-[#FEF2F2] text-[#B91C1C]"
+                ? "bg-[#EF4444]"
                 : profile.key === "HEMORRHAGE"
-                ? "border-[#D97706]/25 bg-[#FFFBEB] text-[#B45309]"
-                : "border-[#059669]/25 bg-[#ECFDF5] text-[#047857]";
+                ? "bg-[#D97706]"
+                : "bg-[#10B981]";
 
             return (
               <button
                 key={inc.id}
                 type="button"
                 onClick={() => onSelect(inc)}
-                className={`prana-press w-full rounded-xl border p-3 text-left ${
+                className={`w-full border-l-2 px-3.5 py-3 text-left transition-colors ${
                   selected
-                    ? "border-[#2563EB] bg-[#EFF6FF]/60 shadow-sm"
-                    : "border-[#E4E4E7] bg-[#FFFFFF] hover:border-[#D4D4D8]"
+                    ? "border-l-[#FAFAFA] bg-[#18181B]"
+                    : "border-l-transparent bg-transparent hover:bg-[#18181B]/60"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-data text-xs font-semibold text-[#09090B]">
+                  <span className="font-mono-data text-xs font-semibold tabular-nums text-[#FAFAFA]">
                     {inc.id}
                   </span>
-                  <span
-                    className={`rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${badgeClass}`}
-                  >
+                  <span className="inline-flex items-center gap-1.5 font-mono-data text-[10px] font-medium text-[#D4D4D8]">
+                    <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} />
                     {profile.key === "HEAD_NEURO"
                       ? "CRITICAL"
                       : profile.key === "HEMORRHAGE"
@@ -132,26 +131,28 @@ export function IncidentFeed({
                   </span>
                 </div>
 
-                <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#52525B]">
+                <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#71717A]">
                   <span>
-                    AVPU: <strong className="text-[#09090B]">{AVPU_LABELS[inc.triage.avpu]}</strong>
-                    {" | "}
-                    {inc.triage.victimCount} victim{inc.triage.victimCount > 1 ? "s" : ""}
+                    AVPU:{" "}
+                    <strong className="font-medium text-[#D4D4D8]">
+                      {AVPU_LABELS[inc.triage.avpu]}
+                    </strong>{" "}
+                    · {inc.triage.victimCount}v
                   </span>
-                  <span className="font-mono-data inline-flex items-center gap-1 text-[#09090B]">
-                    <Clock className="h-3 w-3 text-[#DC2626]" strokeWidth={1.75} />
+                  <span className="font-mono-data inline-flex items-center gap-1 tabular-nums text-[#FAFAFA]">
+                    <Clock className="h-3 w-3 text-[#71717A]" strokeWidth={1.75} />
                     {formatElapsed(inc.createdAt, nowMs)}
                   </span>
                 </div>
 
-                <div className="mt-2 flex items-center justify-between border-t border-[#F4F4F5] pt-1.5 text-[10px]">
-                  <span className="font-mono-data text-[#71717A]">{inc.source}</span>
+                <div className="mt-1.5 flex items-center justify-between font-mono-data text-[10px]">
+                  <span className="text-[#52525B]">{inc.source}</span>
                   <span
-                    className={`font-semibold ${
+                    className={
                       inc.status === "DISPATCHED"
-                        ? "text-[#059669]"
-                        : "text-[#2563EB]"
-                    }`}
+                        ? "text-[#10B981]"
+                        : "text-[#A1A1AA]"
+                    }
                   >
                     {inc.status}
                   </span>
