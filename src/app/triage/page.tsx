@@ -228,7 +228,7 @@ export default function TriagePage() {
 
   return (
     <div className="min-h-[100dvh] bg-[#09090B] text-[#FAFAFA]">
-      <TopNav />
+      <TopNav variant="dark" hideThemeToggle />
 
       <main className="mx-auto max-w-[1440px] px-4 py-5">
         {/* Workstation Header */}
@@ -253,10 +253,10 @@ export default function TriagePage() {
           />
         </div>
 
-        {/* 2-Column Split Workstation (65% / 35%) */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(340px,1fr)] lg:items-start">
-          {/* Left Column (65%): Triage Matrix or Submitted Brief */}
-          <div className="min-w-0 space-y-4">
+        {/* 2-Column Split Workstation (66% / 34%) filling viewport cleanly */}
+        <div className="grid grid-cols-1 gap-4 lg:min-h-[calc(100dvh-168px)] lg:grid-cols-[minmax(0,1.95fr)_minmax(350px,1fr)] lg:items-stretch">
+          {/* Left Column: Triage Matrix or Submitted Brief */}
+          <div className="flex min-w-0 flex-col gap-4">
             {!submittedRecord ? (
               <>
                 <TriageTileGrid triage={triage} strings={strings} onChange={setTriage} />

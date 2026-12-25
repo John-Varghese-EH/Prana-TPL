@@ -26,11 +26,11 @@ interface TriageTileGridProps {
 }
 
 const NEUTRAL_ACTIVE =
-  "border-[#FAFAFA] bg-[#18181B] text-[#FAFAFA]";
+  "border-[#FAFAFA] bg-[#222228] text-[#FAFAFA] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]";
 const SEVERE_ACTIVE =
-  "border-[#EF4444] bg-[#18181B] text-[#EF4444]";
+  "border-[#EF4444] bg-[#EF4444]/15 text-[#FCA5A5] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]";
 const INACTIVE =
-  "border-[#27272A] bg-[#09090B] text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA]";
+  "border-white/[0.08] bg-[#09090B] text-[#A1A1AA] hover:border-white/20 hover:bg-[#16161B] hover:text-[#FAFAFA]";
 
 export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProps) {
   const update = (patch: Partial<TriagePayload>) => {
@@ -40,19 +40,19 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
   };
 
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+    <div className="grid h-full grid-cols-1 gap-4 md:grid-cols-2 md:auto-rows-fr">
       {/* 1. AVPU Consciousness */}
-      <section className="rounded-lg border border-[#27272A] bg-[#111113] p-3.5">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#D4D4D8]">
-            <Brain className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
+      <section className="prana-card-dark flex flex-col justify-between p-5">
+        <div className="mb-3.5 flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-[#E4E4E7]">
+            <Brain className="h-4 w-4 text-[#A1A1AA]" strokeWidth={1.75} />
             {strings.sections.avpu}
           </h2>
-          <span className="font-mono-data text-[10px] text-[#52525B]">
-            BIT 0-1
+          <span className="font-mono-data text-[10px] text-[#71717A]">
+            RESPONSE
           </span>
         </div>
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid flex-1 grid-cols-2 gap-2.5 sm:grid-cols-4">
           {([0, 1, 2, 3] as AvpuLevel[]).map((level) => {
             const active = triage.avpu === level;
             const severe = level === 3;
@@ -61,14 +61,14 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
                 key={level}
                 type="button"
                 onClick={() => update({ avpu: level })}
-                className={`flex h-10 flex-col items-center justify-center rounded-md border px-1.5 text-center transition-colors ${
+                className={`prana-press flex min-h-[76px] flex-col items-center justify-center rounded-xl border px-2 text-center ${
                   active ? (severe ? SEVERE_ACTIVE : NEUTRAL_ACTIVE) : INACTIVE
                 }`}
               >
-                <span className="font-mono-data text-[9px] leading-none opacity-65">
+                <span className="font-mono-data text-[10px] leading-none opacity-65">
                   {["A", "V", "P", "U"][level]}
                 </span>
-                <span className="mt-0.5 truncate text-[11px] font-medium leading-none">
+                <span className="mt-1.5 text-xs font-semibold leading-tight">
                   {strings.avpuOptions[level]}
                 </span>
               </button>
@@ -78,17 +78,17 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
       </section>
 
       {/* 2. Active Bleeding */}
-      <section className="rounded-lg border border-[#27272A] bg-[#111113] p-3.5">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#D4D4D8]">
-            <Droplets className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
+      <section className="prana-card-dark flex flex-col justify-between p-5">
+        <div className="mb-3.5 flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-[#E4E4E7]">
+            <Droplets className="h-4 w-4 text-[#EF4444]" strokeWidth={1.75} />
             {strings.sections.bleeding}
           </h2>
-          <span className="font-mono-data text-[10px] text-[#52525B]">
-            BIT 3-4
+          <span className="font-mono-data text-[10px] text-[#71717A]">
+            BLOOD LOSS
           </span>
         </div>
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid flex-1 grid-cols-2 gap-2.5 sm:grid-cols-4">
           {([0, 1, 2, 3] as BleedingLevel[]).map((level) => {
             const active = triage.bleeding === level;
             const severe = level >= 2;
@@ -97,7 +97,7 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
                 key={level}
                 type="button"
                 onClick={() => update({ bleeding: level })}
-                className={`flex h-10 items-center justify-center rounded-md border px-1.5 text-center text-[11px] font-medium transition-colors ${
+                className={`prana-press flex min-h-[76px] items-center justify-center rounded-xl border px-2 text-center text-xs font-semibold ${
                   active ? (severe ? SEVERE_ACTIVE : NEUTRAL_ACTIVE) : INACTIVE
                 }`}
               >
@@ -109,186 +109,194 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
       </section>
 
       {/* 3. Head / Neck & Helmet */}
-      <section className="rounded-lg border border-[#27272A] bg-[#111113] p-3.5">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#D4D4D8]">
-            <Shield className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
+      <section className="prana-card-dark flex flex-col justify-between p-5">
+        <div className="mb-3.5 flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-[#E4E4E7]">
+            <Shield className="h-4 w-4 text-[#A1A1AA]" strokeWidth={1.75} />
             {strings.sections.head}
           </h2>
-          <span className="font-mono-data text-[10px] text-[#52525B]">
-            BIT 5-7
+          <span className="font-mono-data text-[10px] text-[#71717A]">
+            PROTECTION
           </span>
         </div>
-        <div className="grid grid-cols-3 gap-1.5">
-          {([0, 1, 2] as HeadInjuryLevel[]).map((level) => {
-            const active = triage.headInjury === level;
-            const severe = level === 2;
-            return (
-              <button
-                key={level}
-                type="button"
-                onClick={() => update({ headInjury: level })}
-                className={`flex h-10 items-center justify-center rounded-md border px-2 text-center text-[11px] font-medium transition-colors ${
-                  active ? (severe ? SEVERE_ACTIVE : NEUTRAL_ACTIVE) : INACTIVE
-                }`}
-              >
-                {strings.headOptions[level]}
-              </button>
-            );
-          })}
-        </div>
-        <div className="mt-2 grid grid-cols-2 gap-1.5">
-          <button
-            type="button"
-            onClick={() => update({ helmetWorn: true })}
-            className={`flex h-9 items-center justify-center rounded-md border text-[11px] font-medium transition-colors ${
-              triage.helmetWorn ? NEUTRAL_ACTIVE : INACTIVE
-            }`}
-          >
-            {strings.helmetYes}
-          </button>
-          <button
-            type="button"
-            onClick={() => update({ helmetWorn: false })}
-            className={`flex h-9 items-center justify-center rounded-md border text-[11px] font-medium transition-colors ${
-              !triage.helmetWorn ? NEUTRAL_ACTIVE : INACTIVE
-            }`}
-          >
-            {strings.helmetNo}
-          </button>
-        </div>
-      </section>
-
-      {/* 4. Breathing / Airway */}
-      <section className="rounded-lg border border-[#27272A] bg-[#111113] p-3.5">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#D4D4D8]">
-            <Wind className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
-            {strings.sections.airway}
-          </h2>
-          <span className="font-mono-data text-[10px] text-[#52525B]">
-            BIT 2
-          </span>
-        </div>
-        <div className="grid grid-cols-2 gap-1.5">
-          <button
-            type="button"
-            onClick={() => update({ airwayCompromise: false })}
-            className={`flex h-10 items-center justify-center rounded-md border text-[11px] font-medium transition-colors ${
-              !triage.airwayCompromise ? NEUTRAL_ACTIVE : INACTIVE
-            }`}
-          >
-            {strings.airwayNormal}
-          </button>
-          <button
-            type="button"
-            onClick={() => update({ airwayCompromise: true })}
-            className={`flex h-10 items-center justify-center rounded-md border text-[11px] font-medium transition-colors ${
-              triage.airwayCompromise ? SEVERE_ACTIVE : INACTIVE
-            }`}
-          >
-            {strings.airwayBlocked}
-          </button>
-        </div>
-        <p className="mt-2 font-mono-data text-[10px] text-[#52525B]">
-          Compromised airway automatically upgrades dispatch to ALS priority.
-        </p>
-      </section>
-
-      {/* 5. Vehicle Class & Victim Count */}
-      <section className="rounded-lg border border-[#27272A] bg-[#111113] p-3.5">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#D4D4D8]">
-            <Car className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
-            {strings.sections.vehicle}
-          </h2>
-          <span className="font-mono-data text-[10px] text-[#52525B]">
-            BIT 8-13
-          </span>
-        </div>
-        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
-          {([0, 1, 2, 3, 4] as VehicleClass[]).map((v) => {
-            const active = triage.vehicleClass === v;
-            return (
-              <button
-                key={v}
-                type="button"
-                onClick={() => update({ vehicleClass: v })}
-                className={`flex h-10 items-center justify-center rounded-md border px-1.5 text-center text-[11px] font-medium transition-colors ${
-                  active ? NEUTRAL_ACTIVE : INACTIVE
-                }`}
-              >
-                {strings.vehicleOptions[v]}
-              </button>
-            );
-          })}
-        </div>
-        <div className="mt-2 flex items-center justify-between rounded-md border border-[#27272A] bg-[#09090B] px-3 py-1.5">
-          <span className="text-[11px] font-medium text-[#A1A1AA]">
-            {strings.victimCountLabel}
-          </span>
-          <div className="flex items-center gap-2">
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-3 gap-2.5">
+            {([0, 1, 2] as HeadInjuryLevel[]).map((level) => {
+              const active = triage.headInjury === level;
+              const severe = level === 2;
+              return (
+                <button
+                  key={level}
+                  type="button"
+                  onClick={() => update({ headInjury: level })}
+                  className={`prana-press flex min-h-[64px] items-center justify-center rounded-xl border px-2 text-center text-xs font-semibold ${
+                    active ? (severe ? SEVERE_ACTIVE : NEUTRAL_ACTIVE) : INACTIVE
+                  }`}
+                >
+                  {strings.headOptions[level]}
+                </button>
+              );
+            })}
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
-              aria-label="Decrease victim count"
-              onClick={() =>
-                update({ victimCount: Math.max(1, triage.victimCount - 1) })
-              }
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-[#27272A] bg-[#18181B] text-[#FAFAFA] hover:border-[#3F3F46]"
+              onClick={() => update({ helmetWorn: true })}
+              className={`prana-press flex min-h-[48px] items-center justify-center rounded-xl border text-xs font-semibold ${
+                triage.helmetWorn ? NEUTRAL_ACTIVE : INACTIVE
+              }`}
             >
-              <Minus className="h-3.5 w-3.5" strokeWidth={1.75} />
+              {strings.helmetYes}
             </button>
-            <span className="font-mono-data w-6 text-center text-sm font-semibold tabular-nums text-[#FAFAFA]">
-              {triage.victimCount}
-            </span>
             <button
               type="button"
-              aria-label="Increase victim count"
-              onClick={() =>
-                update({ victimCount: Math.min(7, triage.victimCount + 1) })
-              }
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-[#27272A] bg-[#18181B] text-[#FAFAFA] hover:border-[#3F3F46]"
+              onClick={() => update({ helmetWorn: false })}
+              className={`prana-press flex min-h-[48px] items-center justify-center rounded-xl border text-xs font-semibold ${
+                !triage.helmetWorn ? NEUTRAL_ACTIVE : INACTIVE
+              }`}
             >
-              <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+              {strings.helmetNo}
             </button>
           </div>
         </div>
       </section>
 
-      {/* 6. Entrapment */}
-      <section className="rounded-lg border border-[#27272A] bg-[#111113] p-3.5">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#D4D4D8]">
-            <AlertTriangle className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
-            {strings.sections.entrapment}
+      {/* 4. Breathing / Airway */}
+      <section className="prana-card-dark flex flex-col justify-between p-5">
+        <div className="mb-3.5 flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-[#E4E4E7]">
+            <Wind className="h-4 w-4 text-[#A1A1AA]" strokeWidth={1.75} />
+            {strings.sections.airway}
           </h2>
-          <span className="font-mono-data text-[10px] text-[#52525B]">
-            BIT 15
+          <span className="font-mono-data text-[10px] text-[#71717A]">
+            AIRWAY
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-1.5">
-          <button
-            type="button"
-            onClick={() => update({ entrapped: false })}
-            className={`flex h-10 items-center justify-center rounded-md border text-[11px] font-medium transition-colors ${
-              !triage.entrapped ? NEUTRAL_ACTIVE : INACTIVE
-            }`}
-          >
-            {strings.entrappedNo}
-          </button>
-          <button
-            type="button"
-            onClick={() => update({ entrapped: true })}
-            className={`flex h-10 items-center justify-center rounded-md border text-[11px] font-medium transition-colors ${
-              triage.entrapped ? SEVERE_ACTIVE : INACTIVE
-            }`}
-          >
-            {strings.entrappedYes}
-          </button>
+        <div className="flex flex-1 flex-col justify-between gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => update({ airwayCompromise: false })}
+              className={`prana-press flex min-h-[76px] items-center justify-center rounded-xl border px-3 text-center text-xs font-semibold ${
+                !triage.airwayCompromise ? NEUTRAL_ACTIVE : INACTIVE
+              }`}
+            >
+              {strings.airwayNormal}
+            </button>
+            <button
+              type="button"
+              onClick={() => update({ airwayCompromise: true })}
+              className={`prana-press flex min-h-[76px] items-center justify-center rounded-xl border px-3 text-center text-xs font-semibold ${
+                triage.airwayCompromise ? SEVERE_ACTIVE : INACTIVE
+              }`}
+            >
+              {strings.airwayBlocked}
+            </button>
+          </div>
+          <p className="text-[11px] text-[#71717A]">
+            Compromised airway automatically upgrades dispatch to Type D (ALS).
+          </p>
         </div>
-        <p className="mt-2 font-mono-data text-[10px] text-[#52525B]">
-          Entrapment flags extrication gear for arriving 108/112 unit.
-        </p>
+      </section>
+
+      {/* 5. Vehicle Class & Victim Count */}
+      <section className="prana-card-dark flex flex-col justify-between p-5">
+        <div className="mb-3.5 flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-[#E4E4E7]">
+            <Car className="h-4 w-4 text-[#A1A1AA]" strokeWidth={1.75} />
+            {strings.sections.vehicle}
+          </h2>
+          <span className="font-mono-data text-[10px] text-[#71717A]">
+            SCENE
+          </span>
+        </div>
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {([0, 1, 2, 3, 4] as VehicleClass[]).map((v) => {
+              const active = triage.vehicleClass === v;
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => update({ vehicleClass: v })}
+                  className={`prana-press flex min-h-[56px] items-center justify-center rounded-xl border px-1.5 text-center text-[11px] font-semibold ${
+                    active ? NEUTRAL_ACTIVE : INACTIVE
+                  }`}
+                >
+                  {strings.vehicleOptions[v]}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#09090B] px-3.5 py-2.5">
+            <span className="text-xs font-medium text-[#D4D4D8]">
+              {strings.victimCountLabel}
+            </span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                aria-label="Decrease victim count"
+                onClick={() =>
+                  update({ victimCount: Math.max(1, triage.victimCount - 1) })
+                }
+                className="prana-press flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#18181D] text-[#FAFAFA] hover:bg-[#27272D]"
+              >
+                <Minus className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </button>
+              <span className="font-mono-data w-6 text-center text-base font-semibold text-[#FAFAFA]">
+                {triage.victimCount}
+              </span>
+              <button
+                type="button"
+                aria-label="Increase victim count"
+                onClick={() =>
+                  update({ victimCount: Math.min(7, triage.victimCount + 1) })
+                }
+                className="prana-press flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#18181D] text-[#FAFAFA] hover:bg-[#27272D]"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Entrapment */}
+      <section className="prana-card-dark flex flex-col justify-between p-5">
+        <div className="mb-3.5 flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-[#E4E4E7]">
+            <AlertTriangle className="h-4 w-4 text-[#D97706]" strokeWidth={1.75} />
+            {strings.sections.entrapment}
+          </h2>
+          <span className="font-mono-data text-[10px] text-[#71717A]">
+            RESCUE
+          </span>
+        </div>
+        <div className="flex flex-1 flex-col justify-between gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => update({ entrapped: false })}
+              className={`prana-press flex min-h-[76px] items-center justify-center rounded-xl border px-3 text-center text-xs font-semibold ${
+                !triage.entrapped ? NEUTRAL_ACTIVE : INACTIVE
+              }`}
+            >
+              {strings.entrappedNo}
+            </button>
+            <button
+              type="button"
+              onClick={() => update({ entrapped: true })}
+              className={`prana-press flex min-h-[76px] items-center justify-center rounded-xl border px-3 text-center text-xs font-semibold ${
+                triage.entrapped ? SEVERE_ACTIVE : INACTIVE
+              }`}
+            >
+              {strings.entrappedYes}
+            </button>
+          </div>
+          <p className="text-[11px] text-[#71717A]">
+            Entrapment flags extrication gear for the arriving 108/112 unit.
+          </p>
+        </div>
       </section>
     </div>
   );

@@ -18,6 +18,7 @@ import { SyncStatusBadge } from "@/components/layout/SyncStatusBadge";
 
 interface TopNavProps {
   variant?: "light" | "dark";
+  hideThemeToggle?: boolean;
 }
 
 const NAV_ITEMS = [
@@ -27,7 +28,7 @@ const NAV_ITEMS = [
   { href: "/diagnostics", label: "Diagnostics", icon: TerminalSquare },
 ] as const;
 
-export function TopNav({ variant }: TopNavProps) {
+export function TopNav({ variant, hideThemeToggle = false }: TopNavProps) {
   const pathname = usePathname();
   const { resolvedTheme } = useTheme();
   const { session, signOut } = useAuth();
@@ -92,7 +93,7 @@ export function TopNav({ variant }: TopNavProps) {
         </div>
 
         <div className="flex items-center gap-2">
-          <ThemeToggle variant={dark ? "dark" : "light"} />
+          {!hideThemeToggle && <ThemeToggle variant={dark ? "dark" : "light"} />}
           <SyncStatusBadge dark={dark} />
           {session ? (
             <button

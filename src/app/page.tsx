@@ -263,7 +263,7 @@ export default function HomePage() {
         className="hero-stage relative h-[100svh] min-h-[620px] w-full overflow-hidden bg-[#070709]"
         style={{
           backgroundImage:
-            "radial-gradient(ellipse at 70% 30%, #1d282a 0%, #070709 70%)",
+            "radial-gradient(ellipse 65% 55% at 72% 28%, rgba(37, 99, 235, 0.22) 0%, rgba(16, 185, 129, 0.08) 38%, rgba(7, 7, 9, 1) 76%)",
         }}
       >
         <video
@@ -381,12 +381,12 @@ export default function HomePage() {
         {/* Hero Bottom Content */}
         <div className="absolute bottom-0 left-0 right-0 z-20 flex flex-col justify-between gap-6 px-6 pb-10 sm:px-12 sm:pb-14 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <h1 className="hero-reveal mb-4 text-[clamp(2.35rem,5.4vw,4.15rem)] font-medium leading-[1.04] tracking-[-0.035em] text-white">
-              Route trauma to survival, not the nearest door.
+            <h1 className="hero-reveal mb-4 text-[clamp(2.25rem,5vw,3.9rem)] font-medium leading-[1.05] tracking-[-0.035em] text-white">
+              Route crash victims to the right ER, not just the nearest one.
             </h1>
             <p className="hero-reveal mb-7 max-w-lg text-[14.5px] leading-relaxed text-white/70">
-              Offline-resilient 108/112 field triage in 8 languages, 31-byte GSM-7 SMS
-              failover, and capability-weighted hospital routing with HL7 FHIR R4 and
+              Offline-resilient 108/112 roadside triage in 8 languages, 31-byte GSM-7
+              SMS failover, and live hospital-readiness routing with HL7 FHIR R4 and
               eDAR pre-arrival alerts.
             </p>
             <div className="hero-reveal flex flex-wrap items-center gap-3">
