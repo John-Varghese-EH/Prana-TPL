@@ -197,7 +197,7 @@ export default function DiagnosticsPage() {
     <div className="min-h-[100dvh] bg-[#09090B] text-[#FAFAFA]">
       <TopNav />
 
-      <main className="mx-auto max-w-6xl space-y-5 px-4 py-5">
+      <main className="mx-auto max-w-6xl space-y-5 px-4 pb-24 pt-5 md:pb-8">
         {/* Header */}
         <div className="border-b border-[#27272A] pb-4">
           <div className="flex items-center gap-2 text-[11px] font-medium text-[#71717A]">
@@ -213,9 +213,9 @@ export default function DiagnosticsPage() {
           </p>
         </div>
 
-        {/* Unified 4-Column Top Metric Bar */}
-        <section className="grid grid-cols-2 divide-y divide-[#27272A] overflow-hidden rounded-lg border border-[#27272A] bg-[#111113] lg:grid-cols-4 lg:divide-x lg:divide-y-0">
-          <div className="px-4 py-3.5">
+        {/* Unified 4-Column Top Metric Bar (2x2 on mobile) */}
+        <section className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#27272A] lg:overflow-hidden lg:rounded-lg lg:border lg:border-[#27272A] lg:bg-[#111113]">
+          <div className="rounded-xl border border-[#27272A] bg-[#111113] px-4 py-3.5 lg:rounded-none lg:border-0 lg:bg-transparent">
             <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#71717A]">
               SMS Frame Budget
             </div>
@@ -226,7 +226,7 @@ export default function DiagnosticsPage() {
               109 chars free (GSM-7)
             </div>
           </div>
-          <div className="px-4 py-3.5">
+          <div className="rounded-xl border border-[#27272A] bg-[#111113] px-4 py-3.5 lg:rounded-none lg:border-0 lg:bg-transparent">
             <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#71717A]">
               Integrity Check
             </div>
@@ -238,7 +238,7 @@ export default function DiagnosticsPage() {
               Poly 0x1021, init 0xFFFF
             </div>
           </div>
-          <div className="px-4 py-3.5">
+          <div className="rounded-xl border border-[#27272A] bg-[#111113] px-4 py-3.5 lg:rounded-none lg:border-0 lg:bg-transparent">
             <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#71717A]">
               Privacy Basis
             </div>
@@ -249,7 +249,7 @@ export default function DiagnosticsPage() {
               DPDP Act Sec 7(f)
             </div>
           </div>
-          <div className="px-4 py-3.5">
+          <div className="rounded-xl border border-[#27272A] bg-[#111113] px-4 py-3.5 lg:rounded-none lg:border-0 lg:bg-transparent">
             <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#71717A]">
               Offline Routing
             </div>
@@ -369,7 +369,7 @@ export default function DiagnosticsPage() {
                       : `Bitmask ${decodeState.decoded.bitmaskHex} · CRC ${decodeState.decoded.crcHex}`}
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-1 rounded-md border border-[#27272A] bg-[#09090B] p-2.5">
+                <div className="grid grid-cols-8 gap-1.5 rounded-md border border-[#27272A] bg-[#09090B] p-2.5 sm:flex sm:flex-wrap sm:gap-1">
                   {decodeState.decoded.bytes.map((b, idx) => {
                     const field = fieldForByte(idx);
                     const isHovered = field !== null && hoveredField === field.bytes;
@@ -381,7 +381,7 @@ export default function DiagnosticsPage() {
                         onMouseEnter={() => field && setHoveredField(field.bytes)}
                         onMouseLeave={() => setHoveredField(null)}
                         title={`Byte ${idx}: ${field?.field ?? "Data"}`}
-                        className={`cursor-default rounded-[4px] border px-1.5 py-1 font-mono-data text-[10.5px] tabular-nums transition-colors ${
+                        className={`cursor-default rounded-[4px] border px-1 py-1 text-center font-mono-data text-[10.5px] tabular-nums transition-colors sm:px-1.5 ${
                           isHovered
                             ? "border-[#FAFAFA] bg-[#FAFAFA] font-semibold text-[#09090B]"
                             : isCrc
@@ -464,7 +464,59 @@ export default function DiagnosticsPage() {
             </span>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Stacked Scenario Cards */}
+          <div className="divide-y divide-[#27272A] md:hidden">
+            {matrix.map(({ id, label, result }) => (
+              <div key={id} className="space-y-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="text-xs font-semibold text-[#FAFAFA]">{label}</div>
+                  <span className="shrink-0 rounded border border-[#27272A] bg-[#18181B] px-2 py-0.5 font-mono-data text-[10px] font-medium text-[#D4D4D8]">
+                    {result.ambulanceType === "TYPE_D_ALS"
+                      ? "TYPE D"
+                      : "TYPE C"}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-lg border border-[#27272A] bg-[#09090B] p-2.5">
+                    <div className="text-[9px] uppercase tracking-[0.06em] text-[#71717A]">
+                      Naive Nearest
+                    </div>
+                    <div className="mt-0.5 text-xs font-medium text-[#D4D4D8]">
+                      {result.naiveNearest.hospital.shortName}
+                    </div>
+                    <div className="font-mono-data text-[10px] tabular-nums text-[#71717A]">
+                      {result.naiveNearest.tDefMin.toFixed(1)}m ·{" "}
+                      {(result.naiveNearest.survivalScore * 100).toFixed(1)}%
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-[#27272A] bg-[#18181B] p-2.5">
+                    <div className="text-[9px] uppercase tracking-[0.06em] text-[#71717A]">
+                      PranaTPL Optimal
+                    </div>
+                    <div className="mt-0.5 text-xs font-semibold text-[#FAFAFA]">
+                      {result.optimal.hospital.shortName}
+                    </div>
+                    <div className="font-mono-data text-[10px] tabular-nums text-[#A1A1AA]">
+                      {result.optimal.tDefMin.toFixed(1)}m ·{" "}
+                      {(result.optimal.survivalScore * 100).toFixed(1)}%
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between border-t border-[#27272A] pt-2 font-mono-data text-xs font-semibold tabular-nums">
+                  <span className="text-[#10B981]">
+                    {result.minutesSaved >= 0 ? "+" : ""}
+                    {result.minutesSaved.toFixed(1)}m saved
+                  </span>
+                  <span className="text-[#FAFAFA]">
+                    {result.survivalGainRatio.toFixed(2)}x survival
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Matrix Table */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-[#27272A] bg-[#09090B] font-mono-data text-[10px] uppercase tracking-[0.06em] text-[#52525B]">
                 <tr>

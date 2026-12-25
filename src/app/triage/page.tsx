@@ -230,7 +230,34 @@ export default function TriagePage() {
     <div className="min-h-[100dvh] bg-slate-100 text-slate-950 dark:bg-[#09090B] dark:text-[#FAFAFA]">
       <TopNav />
 
-      <main className="mx-auto max-w-7xl px-4 py-6">
+      {/* Sticky Compact Mobile Severity Strip */}
+      <div className="sticky top-[52px] z-30 flex h-11 items-center justify-between gap-2 border-b border-slate-200/90 bg-white/95 px-4 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#0E0E11]/95 md:hidden">
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            className={`h-2 w-2 shrink-0 rounded-full ${
+              isCritical
+                ? "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.65)]"
+                : liveProfile.key === "HEMORRHAGE"
+                ? "bg-amber-500"
+                : "bg-emerald-500"
+            }`}
+          />
+          <span
+            className={`truncate text-xs font-semibold ${
+              isCritical
+                ? "text-red-600 dark:text-red-400"
+                : "text-slate-950 dark:text-zinc-100"
+            }`}
+          >
+            {liveProfile.label}
+          </span>
+        </div>
+        <span className="shrink-0 rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono-data text-[10px] font-semibold text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-zinc-300">
+          {liveAmbulance.type === "TYPE_D_ALS" ? "TYPE D ALS" : "TYPE C BLS"}
+        </span>
+      </div>
+
+      <main className="mx-auto max-w-7xl px-4 pb-40 pt-5 md:pb-8 md:pt-6">
         {/* Workstation Header */}
         <div className="mb-5 flex flex-col gap-3 border-b border-slate-300 pb-4 dark:border-zinc-800 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -547,6 +574,44 @@ export default function TriagePage() {
           </aside>
         </div>
       </main>
+
+      {/* Fixed Mobile Thumb CTA above Bottom Tab Bar */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-16 z-40 bg-gradient-to-t from-slate-100 via-slate-100/95 to-transparent px-4 pb-3 pt-6 dark:from-[#09090B] dark:via-[#09090B]/95 md:hidden">
+        <div className="pointer-events-auto">
+          {!submittedRecord ? (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleSubmit}
+              className={`flex h-12 w-full touch-manipulation items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold tracking-[-0.01em] transition-all duration-150 active:scale-[0.98] disabled:opacity-60 ${
+                isOfflineMode
+                  ? "border-amber-300/40 bg-gradient-to-b from-[#F59E0B] to-[#D97706] text-zinc-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_20px_-4px_rgba(217,119,6,0.45)]"
+                  : "border-[#F87171]/40 bg-gradient-to-b from-[#EF4444] to-[#DC2626] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_6px_20px_-4px_rgba(220,38,38,0.55)]"
+              }`}
+            >
+              {isOfflineMode ? (
+                <WifiOff className="h-4 w-4" strokeWidth={1.75} />
+              ) : (
+                <Radio className="h-4 w-4" strokeWidth={1.75} />
+              )}
+              {submitting
+                ? "Transmitting..."
+                : isOfflineMode
+                ? strings.generateSms
+                : strings.submitOnline}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={resetReport}
+              className="flex h-12 w-full touch-manipulation items-center justify-center gap-2 rounded-xl border border-slate-300/80 bg-white px-4 text-sm font-semibold text-slate-900 shadow-md active:scale-[0.98] dark:border-white/[0.1] dark:bg-[#141418] dark:text-zinc-100"
+            >
+              <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
+              {strings.newReport}
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
