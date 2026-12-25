@@ -155,7 +155,7 @@ export default function HomePage() {
             loop
             playsInline
             aria-hidden="true"
-            className="h-[88%] w-[88%] max-w-[1160px] translate-x-[18%] object-cover object-center opacity-90 [mask-image:radial-gradient(ellipse_62%_68%_at_50%_50%,black_38%,transparent_98%)] [-webkit-mask-image:radial-gradient(ellipse_62%_68%_at_50%_50%,black_38%,transparent_98%)]"
+            className="h-[88%] w-[88%] max-w-[1160px] translate-x-[18%] translate-y-[8%] object-cover object-center opacity-90 [mask-image:radial-gradient(ellipse_62%_68%_at_50%_50%,black_38%,transparent_98%)] [-webkit-mask-image:radial-gradient(ellipse_62%_68%_at_50%_50%,black_38%,transparent_98%)]"
             src={BG_VIDEO}
           />
         </div>
