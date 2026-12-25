@@ -691,7 +691,7 @@ export default function TriagePage() {
       </main>
 
       {/* Mobile-Only Fixed Bottom Primary Action Bar (< lg) */}
-      <div className="fixed inset-x-0 bottom-16 z-40 border-t border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur-md dark:border-[#27272A] dark:bg-[#09090B]/95 md:bottom-0 lg:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur-md dark:border-[#27272A] dark:bg-[#09090B]/95 md:bottom-0 lg:hidden">
         <div className="mx-auto max-w-7xl">
           {!submittedRecord ? (
             <button

@@ -18,10 +18,30 @@ interface RouteCalcRequestBody {
 
 const MAX_BODY_BYTES = 16384;
 
+function isIntInRange(value: unknown, min: number, max: number): boolean {
+  return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
+}
+
+function isValidTriagePayload(value: unknown): value is TriagePayload {
+  if (!value || typeof value !== "object") return false;
+  const t = value as Record<string, unknown>;
+  return (
+    isIntInRange(t.avpu, 0, 3) &&
+    isIntInRange(t.bleeding, 0, 3) &&
+    isIntInRange(t.headInjury, 0, 2) &&
+    isIntInRange(t.vehicleClass, 0, 4) &&
+    isIntInRange(t.victimCount, 1, 7) &&
+    typeof t.airwayCompromise === "boolean" &&
+    typeof t.helmetWorn === "boolean" &&
+    typeof t.unconscious === "boolean" &&
+    typeof t.entrapped === "boolean"
+  );
+}
+
 export async function POST(req: NextRequest) {
   try {
     const rawBody = await req.text();
-    if (rawBody.length > MAX_BODY_BYTES) {
+    if (Buffer.byteLength(rawBody, "utf8") > MAX_BODY_BYTES) {
       return NextResponse.json(
         { error: "Request body exceeds 16 KB limit." },
         { status: 413 }
@@ -37,11 +57,10 @@ export async function POST(req: NextRequest) {
       !Number.isFinite(body.crashLon) ||
       body.crashLon < -180 ||
       body.crashLon > 180 ||
-      !body.triage ||
-      typeof body.triage !== "object"
+      !isValidTriagePayload(body.triage)
     ) {
       return NextResponse.json(
-        { error: "Invalid request bounds. Required: finite crashLat [-90,90], crashLon [-180,180], triage." },
+        { error: "Invalid request bounds. Required: finite crashLat [-90,90], crashLon [-180,180], and valid triage payload." },
         { status: 400 }
       );
     }
@@ -70,7 +89,7 @@ export async function POST(req: NextRequest) {
       );
     }
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Route calculation failed." },
+      { error: "Route calculation failed." },
       { status: 500 }
     );
   }

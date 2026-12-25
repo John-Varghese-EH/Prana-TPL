@@ -27,19 +27,19 @@ const FLOW_STEPS = [
   {
     step: "01",
     title: "Capture in seconds",
-    desc: "Bystanders or EMTs tap six high-contrast tiles in 8 languages. No login required; works offline via a 51-char SMS packet.",
+    desc: "Anyone on scene taps six clear icon tiles in 8 languages. No login needed. If internet drops, it compresses into a 51-character SMS.",
     icon: Radio,
   },
   {
     step: "02",
-    title: "Match live readiness",
-    desc: "Routing evaluates ER queue load, CT and blood bank status, rain and night delays, and transfer penalties before dispatching.",
+    title: "Match a ready hospital",
+    desc: "Instead of sending to the nearest building, routing checks ER beds, CT scan, blood bank status, rain, night delays, and transfer time.",
     icon: Activity,
   },
   {
     step: "03",
-    title: "Alert the receiving ER",
-    desc: "Hospitals get live ETA countdowns, standby checklists, PM-RAHAT clocks, and exportable FHIR R4 and eDAR pre-reports.",
+    title: "Alert the ER before arrival",
+    desc: "The receiving hospital gets a live arrival countdown, prep checklist, and standard handover files ready before the ambulance pulls in.",
     icon: ShieldCheck,
   },
 ] as const;
@@ -73,7 +73,7 @@ const WORKSPACES = [
     href: "/diagnostics",
     title: "Diagnostics & Wallboard",
     desc: "Inspect the 31-byte SMS frame, test CRC-16 corruption rejection, hit the live SMS webhook, or open /board TV view.",
-    meta: "31/31 automated tests",
+    meta: "33/33 automated tests",
     icon: TerminalSquare,
     tone: "text-[#D97706] bg-[#FFFBEB] border-[#D97706]/20",
   },
@@ -146,8 +146,8 @@ export default function HomePage() {
     >
       <LandingNavbar />
 
-      {/* Full-bleed Looping Video Hero (stays dark in both light and dark modes) */}
-      <section className="prana-hero-obsidian relative flex min-h-[560px] w-full flex-col justify-end overflow-hidden sm:h-[78svh] sm:max-h-[700px] sm:min-h-[580px]">
+      {/* Full-bleed Looping Video Hero (matches #09090B seamlessly with screen blending) */}
+      <section className="prana-hero-obsidian relative flex min-h-[520px] w-full flex-col justify-end overflow-hidden sm:h-[78svh] sm:max-h-[700px] sm:min-h-[580px]">
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
           <video
             autoPlay
@@ -155,30 +155,30 @@ export default function HomePage() {
             loop
             playsInline
             aria-hidden="true"
-            className="h-[88%] w-[88%] max-w-[1160px] translate-x-[18%] object-cover object-center opacity-95 [mask-image:radial-gradient(ellipse_62%_68%_at_50%_50%,black_38%,transparent_98%)] [-webkit-mask-image:radial-gradient(ellipse_62%_68%_at_50%_50%,black_38%,transparent_98%)]"
+            className="h-[88%] w-[96%] max-w-[1160px] translate-x-0 -translate-y-[8%] object-cover object-center opacity-95 mix-blend-screen [filter:contrast(1.18)_brightness(0.92)] [mask-image:radial-gradient(ellipse_58%_56%_at_50%_52%,black_34%,rgba(0,0,0,0.5)_65%,transparent_94%)] [-webkit-mask-image:radial-gradient(ellipse_58%_56%_at_50%_52%,black_34%,rgba(0,0,0,0.5)_65%,transparent_94%)] sm:w-[88%] sm:translate-x-[18%] sm:translate-y-[4%]"
             src={BG_VIDEO}
           />
         </div>
 
-        {/* Directional scrim keeps centered orb clear and left copy crisp */}
+        {/* Subtle directional scrims tinted to #09090B so top, left, and bottom blend invisibly */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/80 via-black/25 to-black/10"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#09090B]/85 via-[#09090B]/25 to-transparent"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/45"
+          className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#09090B] via-[#09090B]/50 via-45% to-transparent"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#F2F2F7] via-[#F2F2F7]/30 to-transparent dark:from-[#09090B] dark:via-[#09090B]/35"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#09090B] via-[#09090B]/40 to-transparent"
         />
 
         {/* Bottom-left editorial copy aligned with navbar logo */}
         <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-14 pt-24 sm:px-6 sm:pb-16 sm:pt-28">
           <div className="max-w-xl text-left">
             <h1
-              className="hero-stagger text-[clamp(2.5rem,5.2vw,4.35rem)] font-normal leading-[1.02] tracking-[-0.03em] text-white"
+              className="hero-stagger text-[clamp(2.15rem,9vw,4.35rem)] font-normal leading-[1.03] tracking-[-0.03em] text-white"
               style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
             >
               Route crash victims to <em className="italic">ready</em> emergency
@@ -229,11 +229,18 @@ export default function HomePage() {
         </div>
       </section>
 
-      <main className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
-        {/* Interactive Workspace Preview peeking above the fold */}
-        <section className="preview-lift relative z-20 -mt-8 pb-16 sm:-mt-10 sm:pb-20">
-          <LiveWorkspacePreview />
-        </section>
+      {/* Obsidian-to-canvas fade band extending behind the vertical center of the preview card */}
+      <div className="prana-hero-to-canvas w-full pb-12 pt-2 sm:pb-16 sm:pt-4">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <section className="preview-lift relative z-20 -mt-6 sm:-mt-8">
+            <div className="prana-tray-light mx-auto max-w-6xl backdrop-blur-md ring-1 ring-white/20 dark:ring-0">
+              <LiveWorkspacePreview />
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <main className="mx-auto max-w-6xl px-4 pb-10 pt-2 sm:px-6 sm:pt-4">
         {/* 3-Step Flow */}
         <section className="flow-grid pb-16 sm:pb-20">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

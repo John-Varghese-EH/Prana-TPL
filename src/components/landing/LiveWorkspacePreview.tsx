@@ -132,7 +132,7 @@ export function LiveWorkspacePreview() {
 
   return (
     <div
-      className={`prana-squircle mx-auto w-full max-w-6xl overflow-hidden rounded-2xl border transition-colors ${
+      className={`prana-squircle mx-auto w-full overflow-hidden rounded-[18px] border transition-colors ${
         isDark
           ? "border-white/[0.08] bg-[#0B0B0E] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_25px_70px_-15px_rgba(0,0,0,0.85)]"
           : "border-black/[0.08] bg-white text-zinc-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_28px_72px_-20px_rgba(9,9,11,0.28)]"

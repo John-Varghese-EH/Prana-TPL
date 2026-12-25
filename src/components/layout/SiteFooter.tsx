@@ -23,10 +23,11 @@ const STANDARD_LINKS = [
 ] as const;
 
 const COMPLIANCE_LINKS = [
-  { href: "/triage", label: "Zero PII Capture" },
-  { href: "/triage", label: "Section 134A Receipt" },
-  { href: "/hospital", label: "PM-RAHAT Clocks" },
-  { href: "/login", label: "Operator Sign In" },
+  { href: "/legal#privacy", label: "Privacy (DPDP Sec 7f)" },
+  { href: "/legal#good-samaritan", label: "Good Samaritan (134A)" },
+  { href: "/legal#medical-disclaimer", label: "Medical Disclaimer" },
+  { href: "/legal#terms", label: "Terms of Use" },
+  { href: "/legal#security", label: "Security & Contact" },
 ] as const;
 
 export function SiteFooter() {
@@ -149,6 +150,13 @@ export function SiteFooter() {
             <span className="hidden sm:inline">GIGW 3.0 / WCAG 2.1 AA</span>
             <span aria-hidden="true" className="hidden sm:inline">|</span>
             <span className="hidden sm:inline">India Compute (bom1 / asia-south1)</span>
+            <span aria-hidden="true">|</span>
+            <Link
+              href="/legal"
+              className="font-medium text-[#09090B] hover:underline dark:text-[#FAFAFA]"
+            >
+              Legal &amp; Privacy
+            </Link>
             <span aria-hidden="true">|</span>
             <a
               href={process.env.NEXT_PUBLIC_GITHUB_URL || "https://github.com/John-Varghese-EH/PranaTPL"}

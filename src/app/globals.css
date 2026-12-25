@@ -473,31 +473,52 @@ a,
   background-color: #e4e4e7;
 }
 
-/* Hero canvas stays pure black in both light and dark themes to match video edges */
+/* Hero canvas stays obsidian in both light and dark themes, matching scrims and transition band */
 .prana-hero-obsidian {
-  background-color: #000000;
+  background-color: #09090b;
   color: #fafafa;
 }
 
-/* Smooth obsidian-to-light fade behind the preview card, settling on #f2f2f7 before next section */
+/* Smooth obsidian-to-light fade that finishes right at the vertical center of the preview card */
 .prana-hero-to-canvas {
+  position: relative;
   background: linear-gradient(
     to bottom,
     #09090b 0%,
-    #0e0e13 12%,
-    #191920 25%,
-    #2c2c36 38%,
-    #484854 50%,
-    #6d6d7a 62%,
-    #9898a3 73%,
-    #c3c3cc 83%,
-    #e2e2e8 91%,
-    #f2f2f7 98%,
+    #131318 8%,
+    #24242d 16%,
+    #454552 24%,
+    #777785 32%,
+    #b2b3bd 40%,
+    #dcdde5 46%,
+    #f2f2f7 52%,
     #f2f2f7 100%
   );
 }
+.prana-hero-to-canvas::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 44%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 55% 65% at 50% 18%,
+    rgba(37, 99, 235, 0.1) 0%,
+    rgba(249, 115, 22, 0.05) 45%,
+    transparent 78%
+  );
+  filter: blur(36px);
+}
 :root[data-theme="dark"] .prana-hero-to-canvas {
   background: #09090b;
+}
+:root[data-theme="dark"] .prana-hero-to-canvas::before {
+  background: radial-gradient(
+    ellipse 55% 65% at 50% 15%,
+    rgba(37, 99, 235, 0.08) 0%,
+    transparent 75%
+  );
 }
 
 /* View Transitions clip-path reveal for animated theme switching */

@@ -58,11 +58,18 @@ export async function GET(req: NextRequest) {
   const cacheKey = `${fromLat.toFixed(4)},${fromLon.toFixed(4)}->${toLat.toFixed(4)},${toLon.toFixed(4)}`;
   const cached = OSRM_CACHE.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
-    const routingSource =
-      cached.data.source === "OSRM_LIVE" ? "OSRM_LIVE" : "FALLBACK_BEZIER";
+    const isLive = cached.data.source === "OSRM_LIVE";
+    const routingSource = isLive ? "OSRM_LIVE" : "FALLBACK_BEZIER";
     return NextResponse.json(
       { ...cached.data, routingSource },
-      { headers: { "X-Route-Cache": "HIT" } }
+      {
+        headers: {
+          "X-Route-Cache": "HIT",
+          "Cache-Control": isLive
+            ? "public, max-age=300, stale-while-revalidate=600"
+            : "no-store",
+        },
+      }
     );
   }
 
@@ -99,7 +106,12 @@ export async function GET(req: NextRequest) {
         setBoundedCache(cacheKey, result, CACHE_TTL_MS);
         return NextResponse.json(
           { ...result, routingSource: "OSRM_LIVE" },
-          { headers: { "X-Route-Cache": "MISS" } }
+          {
+            headers: {
+              "X-Route-Cache": "MISS",
+              "Cache-Control": "public, max-age=300, stale-while-revalidate=600",
+            },
+          }
         );
       }
     }

@@ -301,7 +301,7 @@ export default function DispatchPage() {
         </div>
       </div>
 
-      <main className="relative grid flex-1 grid-cols-1 overflow-hidden pb-16 lg:h-[calc(100vh-48px)] lg:grid-cols-[290px_1fr_360px] lg:pb-0">
+      <main className="relative grid flex-1 grid-cols-1 overflow-hidden pb-[calc(4rem+env(safe-area-inset-bottom))] lg:h-[calc(100vh-48px)] lg:grid-cols-[290px_1fr_360px] lg:pb-0">
         <div
           className={`${
             mobilePane === "queue" ? "flex" : "hidden"

@@ -12,7 +12,7 @@ const MAX_BODY_BYTES = 4096;
 export async function POST(req: NextRequest) {
   try {
     const rawBody = await req.text();
-    if (rawBody.length > MAX_BODY_BYTES) {
+    if (Buffer.byteLength(rawBody, "utf8") > MAX_BODY_BYTES) {
       return NextResponse.json(
         { ok: false, code: "PAYLOAD_TOO_LARGE", error: "Request body exceeds 4 KB limit." },
         { status: 413 }

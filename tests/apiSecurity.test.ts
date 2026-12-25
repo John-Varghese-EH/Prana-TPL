@@ -135,4 +135,38 @@ describe("API Route Security & Validation", () => {
     const res = await routeCalcPost(req);
     expect(res.status).toBe(400);
   });
+
+  it("rejects invalid triage enum values with 400 on /api/route-calc", async () => {
+    const req = new NextRequest("http://localhost/api/route-calc", {
+      method: "POST",
+      body: JSON.stringify({
+        crashLat: 20.172,
+        crashLon: 85.689,
+        triage: {
+          avpu: 99,
+          airwayCompromise: false,
+          bleeding: 0,
+          headInjury: 0,
+          helmetWorn: true,
+          victimCount: 1,
+          vehicleClass: 1,
+          unconscious: false,
+          entrapped: false,
+        },
+      }),
+      headers: { "Content-Type": "application/json" },
+    });
+    const res = await routeCalcPost(req);
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects multi-byte UTF-8 payloads exceeding byte limit with 413 on /api/sms/decode", async () => {
+    const req = new NextRequest("http://localhost/api/sms/decode", {
+      method: "POST",
+      body: JSON.stringify({ rawSms: "🚨".repeat(1200) }),
+      headers: { "Content-Type": "application/json" },
+    });
+    const res = await decodePost(req);
+    expect(res.status).toBe(413);
+  });
 });

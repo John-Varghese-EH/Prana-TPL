@@ -141,7 +141,7 @@ export function LandingNavbar() {
             }
             title={`Theme: ${currentOpt.label}. Click for ${nextOpt.label}.`}
             aria-label={`Theme: ${currentOpt.label}. Switch to ${nextOpt.label}`}
-            className={`prana-press inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+            className={`prana-press inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full sm:h-8 sm:w-8 ${
               !scrolled
                 ? "liquid-glass text-white hover:bg-white/10"
                 : useLightText
@@ -154,7 +154,7 @@ export function LandingNavbar() {
 
           <Link
             href="/triage"
-            className={`prana-press inline-flex h-8 shrink-0 items-center rounded-full px-3.5 text-xs font-semibold shadow-sm ${
+            className={`prana-press inline-flex h-9 shrink-0 items-center rounded-full px-4 text-xs font-semibold shadow-sm sm:h-8 sm:px-3.5 ${
               useLightText ? "prana-btn-white" : "prana-btn-dark"
             }`}
           >
