@@ -25,12 +25,20 @@ interface TriageTileGridProps {
   onChange: (next: TriagePayload) => void;
 }
 
+const CARD =
+  "rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] sm:p-6 dark:border-white/[0.07] dark:bg-[#0E0E11] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]";
+const HEADER =
+  "flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-600 dark:text-zinc-400";
+const BIT_TAG =
+  "font-mono-data text-[11px] text-slate-500 dark:text-zinc-600";
+const BTN_BASE =
+  "min-h-[54px] rounded-xl border px-4 py-3 text-sm font-semibold transition-all duration-150 active:scale-[0.985]";
 const NEUTRAL_ACTIVE =
-  "border-[#FAFAFA] bg-[#18181B] text-[#FAFAFA]";
+  "border-[#18181B] bg-[#18181B] text-white shadow-[0_2px_10px_rgba(0,0,0,0.15),inset_0_1px_0_rgba(255,255,255,0.15)] dark:border-white/80 dark:bg-[#F4F4F5] dark:text-[#09090B] dark:shadow-[0_2px_12px_rgba(255,255,255,0.12),inset_0_1px_0_rgba(255,255,255,1)]";
 const SEVERE_ACTIVE =
-  "border-[#EF4444] bg-[#18181B] text-[#EF4444]";
+  "border-[#F87171]/40 bg-gradient-to-b from-[#EF4444] to-[#DC2626] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_18px_-4px_rgba(220,38,38,0.55)]";
 const INACTIVE =
-  "border-[#27272A] bg-[#09090B] text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA]";
+  "border-slate-300/80 bg-slate-100/90 text-slate-800 hover:bg-slate-200/80 dark:border-white/[0.08] dark:bg-[#141418] dark:text-zinc-300 dark:hover:border-white/[0.16] dark:hover:bg-[#1B1B21]";
 
 export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProps) {
   const update = (patch: Partial<TriagePayload>) => {
@@ -40,19 +48,17 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
   };
 
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+    <div className="flex flex-col gap-4">
       {/* 1. AVPU Consciousness */}
-      <section className="rounded-lg border border-[#27272A] bg-[#111113] p-3.5">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#D4D4D8]">
-            <Brain className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
+      <section className={CARD}>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className={HEADER}>
+            <Brain className="h-3.5 w-3.5 text-slate-500 dark:text-zinc-500" strokeWidth={1.75} />
             {strings.sections.avpu}
           </h2>
-          <span className="font-mono-data text-[10px] text-[#52525B]">
-            BIT 0-1
-          </span>
+          <span className={BIT_TAG}>BIT 0-1</span>
         </div>
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {([0, 1, 2, 3] as AvpuLevel[]).map((level) => {
             const active = triage.avpu === level;
             const severe = level === 3;
@@ -61,16 +67,14 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
                 key={level}
                 type="button"
                 onClick={() => update({ avpu: level })}
-                className={`flex h-10 flex-col items-center justify-center rounded-md border px-1.5 text-center transition-colors ${
+                className={`${BTN_BASE} flex flex-col items-center justify-center text-center ${
                   active ? (severe ? SEVERE_ACTIVE : NEUTRAL_ACTIVE) : INACTIVE
                 }`}
               >
-                <span className="font-mono-data text-[9px] leading-none opacity-65">
+                <span className="font-mono-data mb-0.5 text-[10px] tracking-widest opacity-55">
                   {["A", "V", "P", "U"][level]}
                 </span>
-                <span className="mt-0.5 truncate text-[11px] font-medium leading-none">
-                  {strings.avpuOptions[level]}
-                </span>
+                <span className="leading-none">{strings.avpuOptions[level]}</span>
               </button>
             );
           })}
@@ -78,17 +82,15 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
       </section>
 
       {/* 2. Active Bleeding */}
-      <section className="rounded-lg border border-[#27272A] bg-[#111113] p-3.5">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#D4D4D8]">
-            <Droplets className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
+      <section className={CARD}>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className={HEADER}>
+            <Droplets className="h-3.5 w-3.5 text-red-500" strokeWidth={1.75} />
             {strings.sections.bleeding}
           </h2>
-          <span className="font-mono-data text-[10px] text-[#52525B]">
-            BIT 3-4
-          </span>
+          <span className={BIT_TAG}>BIT 3-4</span>
         </div>
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {([0, 1, 2, 3] as BleedingLevel[]).map((level) => {
             const active = triage.bleeding === level;
             const severe = level >= 2;
@@ -97,7 +99,7 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
                 key={level}
                 type="button"
                 onClick={() => update({ bleeding: level })}
-                className={`flex h-10 items-center justify-center rounded-md border px-1.5 text-center text-[11px] font-medium transition-colors ${
+                className={`${BTN_BASE} flex items-center justify-center text-center ${
                   active ? (severe ? SEVERE_ACTIVE : NEUTRAL_ACTIVE) : INACTIVE
                 }`}
               >
@@ -109,17 +111,15 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
       </section>
 
       {/* 3. Head / Neck & Helmet */}
-      <section className="rounded-lg border border-[#27272A] bg-[#111113] p-3.5">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#D4D4D8]">
-            <Shield className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
+      <section className={CARD}>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className={HEADER}>
+            <Shield className="h-3.5 w-3.5 text-slate-500 dark:text-zinc-500" strokeWidth={1.75} />
             {strings.sections.head}
           </h2>
-          <span className="font-mono-data text-[10px] text-[#52525B]">
-            BIT 5-7
-          </span>
+          <span className={BIT_TAG}>BIT 5-7</span>
         </div>
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           {([0, 1, 2] as HeadInjuryLevel[]).map((level) => {
             const active = triage.headInjury === level;
             const severe = level === 2;
@@ -128,7 +128,7 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
                 key={level}
                 type="button"
                 onClick={() => update({ headInjury: level })}
-                className={`flex h-10 items-center justify-center rounded-md border px-2 text-center text-[11px] font-medium transition-colors ${
+                className={`${BTN_BASE} flex items-center justify-center text-center ${
                   active ? (severe ? SEVERE_ACTIVE : NEUTRAL_ACTIVE) : INACTIVE
                 }`}
               >
@@ -137,11 +137,11 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
             );
           })}
         </div>
-        <div className="mt-2 grid grid-cols-2 gap-1.5">
+        <div className="mt-2.5 grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => update({ helmetWorn: true })}
-            className={`flex h-9 items-center justify-center rounded-md border text-[11px] font-medium transition-colors ${
+            className={`${BTN_BASE} flex items-center justify-center ${
               triage.helmetWorn ? NEUTRAL_ACTIVE : INACTIVE
             }`}
           >
@@ -150,7 +150,7 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
           <button
             type="button"
             onClick={() => update({ helmetWorn: false })}
-            className={`flex h-9 items-center justify-center rounded-md border text-[11px] font-medium transition-colors ${
+            className={`${BTN_BASE} flex items-center justify-center ${
               !triage.helmetWorn ? NEUTRAL_ACTIVE : INACTIVE
             }`}
           >
@@ -160,21 +160,19 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
       </section>
 
       {/* 4. Breathing / Airway */}
-      <section className="rounded-lg border border-[#27272A] bg-[#111113] p-3.5">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#D4D4D8]">
-            <Wind className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
+      <section className={CARD}>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className={HEADER}>
+            <Wind className="h-3.5 w-3.5 text-slate-500 dark:text-zinc-500" strokeWidth={1.75} />
             {strings.sections.airway}
           </h2>
-          <span className="font-mono-data text-[10px] text-[#52525B]">
-            BIT 2
-          </span>
+          <span className={BIT_TAG}>BIT 2</span>
         </div>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => update({ airwayCompromise: false })}
-            className={`flex h-10 items-center justify-center rounded-md border text-[11px] font-medium transition-colors ${
+            className={`${BTN_BASE} flex items-center justify-center ${
               !triage.airwayCompromise ? NEUTRAL_ACTIVE : INACTIVE
             }`}
           >
@@ -183,30 +181,28 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
           <button
             type="button"
             onClick={() => update({ airwayCompromise: true })}
-            className={`flex h-10 items-center justify-center rounded-md border text-[11px] font-medium transition-colors ${
+            className={`${BTN_BASE} flex items-center justify-center ${
               triage.airwayCompromise ? SEVERE_ACTIVE : INACTIVE
             }`}
           >
             {strings.airwayBlocked}
           </button>
         </div>
-        <p className="mt-2 font-mono-data text-[10px] text-[#52525B]">
+        <p className="mt-3 font-mono-data text-[11px] text-slate-500 dark:text-zinc-600">
           Compromised airway automatically upgrades dispatch to ALS priority.
         </p>
       </section>
 
       {/* 5. Vehicle Class & Victim Count */}
-      <section className="rounded-lg border border-[#27272A] bg-[#111113] p-3.5">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#D4D4D8]">
-            <Car className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
+      <section className={CARD}>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className={HEADER}>
+            <Car className="h-3.5 w-3.5 text-slate-500 dark:text-zinc-500" strokeWidth={1.75} />
             {strings.sections.vehicle}
           </h2>
-          <span className="font-mono-data text-[10px] text-[#52525B]">
-            BIT 8-13
-          </span>
+          <span className={BIT_TAG}>BIT 8-13</span>
         </div>
-        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
           {([0, 1, 2, 3, 4] as VehicleClass[]).map((v) => {
             const active = triage.vehicleClass === v;
             return (
@@ -214,7 +210,7 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
                 key={v}
                 type="button"
                 onClick={() => update({ vehicleClass: v })}
-                className={`flex h-10 items-center justify-center rounded-md border px-1.5 text-center text-[11px] font-medium transition-colors ${
+                className={`${BTN_BASE} flex items-center justify-center text-center ${
                   active ? NEUTRAL_ACTIVE : INACTIVE
                 }`}
               >
@@ -223,22 +219,22 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
             );
           })}
         </div>
-        <div className="mt-2 flex items-center justify-between rounded-md border border-[#27272A] bg-[#09090B] px-3 py-1.5">
-          <span className="text-[11px] font-medium text-[#A1A1AA]">
+        <div className="mt-3 flex items-center justify-between rounded-xl border border-slate-200/90 bg-slate-100/80 px-4 py-2.5 dark:border-white/[0.07] dark:bg-black/30">
+          <span className="text-sm font-semibold text-slate-800 dark:text-zinc-300">
             {strings.victimCountLabel}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <button
               type="button"
               aria-label="Decrease victim count"
               onClick={() =>
                 update({ victimCount: Math.max(1, triage.victimCount - 1) })
               }
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-[#27272A] bg-[#18181B] text-[#FAFAFA] hover:border-[#3F3F46]"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-300/80 bg-white text-slate-800 transition-all duration-150 hover:bg-slate-200/80 active:scale-[0.95] dark:border-white/[0.08] dark:bg-[#141418] dark:text-zinc-200 dark:hover:border-white/[0.16] dark:hover:bg-[#1B1B21]"
             >
-              <Minus className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <Minus className="h-4 w-4" strokeWidth={2} />
             </button>
-            <span className="font-mono-data w-6 text-center text-sm font-semibold tabular-nums text-[#FAFAFA]">
+            <span className="font-mono-data w-7 text-center text-base font-bold tabular-nums text-slate-950 dark:text-zinc-100">
               {triage.victimCount}
             </span>
             <button
@@ -247,30 +243,28 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
               onClick={() =>
                 update({ victimCount: Math.min(7, triage.victimCount + 1) })
               }
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-[#27272A] bg-[#18181B] text-[#FAFAFA] hover:border-[#3F3F46]"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-300/80 bg-white text-slate-800 transition-all duration-150 hover:bg-slate-200/80 active:scale-[0.95] dark:border-white/[0.08] dark:bg-[#141418] dark:text-zinc-200 dark:hover:border-white/[0.16] dark:hover:bg-[#1B1B21]"
             >
-              <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <Plus className="h-4 w-4" strokeWidth={2} />
             </button>
           </div>
         </div>
       </section>
 
       {/* 6. Entrapment */}
-      <section className="rounded-lg border border-[#27272A] bg-[#111113] p-3.5">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#D4D4D8]">
-            <AlertTriangle className="h-3.5 w-3.5 text-[#71717A]" strokeWidth={1.75} />
+      <section className={CARD}>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className={HEADER}>
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-500" strokeWidth={1.75} />
             {strings.sections.entrapment}
           </h2>
-          <span className="font-mono-data text-[10px] text-[#52525B]">
-            BIT 15
-          </span>
+          <span className={BIT_TAG}>BIT 15</span>
         </div>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => update({ entrapped: false })}
-            className={`flex h-10 items-center justify-center rounded-md border text-[11px] font-medium transition-colors ${
+            className={`${BTN_BASE} flex items-center justify-center ${
               !triage.entrapped ? NEUTRAL_ACTIVE : INACTIVE
             }`}
           >
@@ -279,14 +273,14 @@ export function TriageTileGrid({ triage, strings, onChange }: TriageTileGridProp
           <button
             type="button"
             onClick={() => update({ entrapped: true })}
-            className={`flex h-10 items-center justify-center rounded-md border text-[11px] font-medium transition-colors ${
+            className={`${BTN_BASE} flex items-center justify-center ${
               triage.entrapped ? SEVERE_ACTIVE : INACTIVE
             }`}
           >
             {strings.entrappedYes}
           </button>
         </div>
-        <p className="mt-2 font-mono-data text-[10px] text-[#52525B]">
+        <p className="mt-3 font-mono-data text-[11px] text-slate-500 dark:text-zinc-600">
           Entrapment flags extrication gear for arriving 108/112 unit.
         </p>
       </section>

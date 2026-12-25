@@ -102,7 +102,7 @@ export function TopNav({ variant }: TopNavProps) {
               className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-medium transition-colors ${
                 dark
                   ? "border-[#27272A] bg-[#18181B] text-[#FAFAFA] hover:border-[#3F3F46]"
-                  : "border-[#E4E4E7] bg-[#F4F4F5] text-[#09090B] hover:bg-[#E4E4E7]"
+                  : "border-slate-400 bg-slate-200 text-slate-900 hover:bg-slate-300"
               }`}
             >
               <LogOut className="h-3 w-3" strokeWidth={1.75} />
@@ -116,7 +116,7 @@ export function TopNav({ variant }: TopNavProps) {
               className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[11px] font-semibold transition-colors ${
                 dark
                   ? "bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7]"
-                  : "bg-[#09090B] text-[#FAFAFA] hover:bg-[#27272A]"
+                  : "border border-slate-900 bg-slate-900 text-white hover:bg-slate-800"
               }`}
             >
               <UserCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} />
