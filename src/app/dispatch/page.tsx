@@ -21,6 +21,7 @@ import {
   calculateSurvivalRouting,
   type DriveOverride,
 } from "@/lib/routing/survivalEngine";
+import { useEnvConditions } from "@/lib/routing/envContext";
 import {
   buildEdarPreReport,
   determinePmRahatWindowHours,
@@ -30,7 +31,6 @@ import type {
   HospitalLiveStatus,
   IncidentRecord,
   OsrmRouteResult,
-  RoutingEnvironment,
   TriagePayload,
 } from "@/lib/types/domain";
 
@@ -61,10 +61,9 @@ export default function DispatchPage() {
     Record<string, HospitalLiveStatus>
   >({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [environment, setEnvironment] = useState<RoutingEnvironment>({
-    weather: "CLEAR",
-    timeOfDay: "DAY",
-  });
+  const { environment, setEnvironment } = useEnvConditions();
+  const [ihtOriginId, setIhtOriginId] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [smsModalOpen, setSmsModalOpen] = useState(false);
   const [dispatching, setDispatching] = useState(false);
   const [dispatchedNotice, setDispatchedNotice] = useState<string | undefined>(
@@ -88,9 +87,11 @@ export default function DispatchPage() {
     const unsubHosp = subscribeHospitalStatuses((map) => {
       setHospitalStatuses(map);
     });
+    const tick = setInterval(() => setNowMs(Date.now()), 15_000);
     return () => {
       unsubInc();
       unsubHosp();
+      clearInterval(tick);
     };
   }, []);
 
@@ -104,21 +105,35 @@ export default function DispatchPage() {
   const activeTriage = activeIncident?.triage ?? FALLBACK_TRIAGE;
 
   const hospitals = useMemo(
-    () => mergeAllHospitals(hospitalStatuses, Date.now()),
-    [hospitalStatuses]
+    () => mergeAllHospitals(hospitalStatuses, nowMs),
+    [hospitalStatuses, nowMs]
   );
+
+  const routableHospitals = useMemo(
+    () =>
+      ihtOriginId
+        ? hospitals.filter((h) => h.id !== ihtOriginId)
+        : hospitals,
+    [hospitals, ihtOriginId]
+  );
+
+  const ihtOrigin = ihtOriginId
+    ? hospitals.find((h) => h.id === ihtOriginId)
+    : undefined;
+  const routeOriginLat = ihtOrigin?.lat ?? activeLat;
+  const routeOriginLon = ihtOrigin?.lon ?? activeLon;
 
   const routing = useMemo(
     () =>
       calculateSurvivalRouting(
-        activeLat,
-        activeLon,
+        routeOriginLat,
+        routeOriginLon,
         activeTriage,
-        hospitals,
+        routableHospitals,
         environment,
         driveOverrides
       ),
-    [activeLat, activeLon, activeTriage, hospitals, environment, driveOverrides]
+    [routeOriginLat, routeOriginLon, activeTriage, routableHospitals, environment, driveOverrides]
   );
 
   const naiveHospitalId = routing.naiveNearest.hospital.id;
@@ -323,6 +338,20 @@ export default function DispatchPage() {
               <span className="font-mono-data text-[10px] text-[#A1A1AA]">
                 OPT: <strong className="text-[#FAFAFA]">{routing.optimal.hospital.shortName}</strong>
               </span>
+              <select
+                aria-label="Trigger IHT Escalation from originating CHC"
+                value={ihtOriginId ?? ""}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setIhtOriginId(val || null);
+                  setDispatchedNotice(undefined);
+                }}
+                className="h-6 rounded-md border border-[#27272A] bg-[#18181B] px-1.5 font-mono-data text-[10px] text-[#D4D4D8] focus:border-[#2563EB] focus:outline-none"
+              >
+                <option value="">Trigger IHT Escalation...</option>
+                <option value="chc-jatni">IHT from CHC Jatni</option>
+                <option value="chc-tangi">IHT from CHC Tangi</option>
+              </select>
               <Link
                 href="/board"
                 className="inline-flex h-6 items-center rounded-md border border-[#27272A] bg-[#18181B] px-2 text-[10px] font-medium text-[#D4D4D8] transition-colors hover:border-[#3F3F46] hover:text-[#FAFAFA]"

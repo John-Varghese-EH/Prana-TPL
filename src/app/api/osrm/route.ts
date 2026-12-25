@@ -7,8 +7,9 @@ import {
 import type { OsrmRouteResult } from "@/lib/types/domain";
 
 const OSRM_CACHE = new Map<string, { data: OsrmRouteResult; expiresAt: number }>();
-const CACHE_TTL_MS = 5 * 60 * 1000;
+const CACHE_TTL_MS = 10 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 500;
+const UPSTREAM_TIMEOUT_MS = 3000;
 
 function parseCoord(val: string | null, min: number, max: number): number | null {
   if (!val) return null;
@@ -57,9 +58,12 @@ export async function GET(req: NextRequest) {
   const cacheKey = `${fromLat.toFixed(4)},${fromLon.toFixed(4)}->${toLat.toFixed(4)},${toLon.toFixed(4)}`;
   const cached = OSRM_CACHE.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
-    return NextResponse.json(cached.data, {
-      headers: { "X-Route-Cache": "HIT" },
-    });
+    const routingSource =
+      cached.data.source === "OSRM_LIVE" ? "OSRM_LIVE" : "FALLBACK_BEZIER";
+    return NextResponse.json(
+      { ...cached.data, routingSource },
+      { headers: { "X-Route-Cache": "HIT" } }
+    );
   }
 
   const baseUrl = resolveOsrmBaseUrl();
@@ -67,7 +71,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
+    const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
     const res = await fetch(url, {
       signal: controller.signal,
       headers: { Accept: "application/json" },
@@ -93,9 +97,10 @@ export async function GET(req: NextRequest) {
           source: "OSRM_LIVE",
         };
         setBoundedCache(cacheKey, result, CACHE_TTL_MS);
-        return NextResponse.json(result, {
-          headers: { "X-Route-Cache": "MISS" },
-        });
+        return NextResponse.json(
+          { ...result, routingSource: "OSRM_LIVE" },
+          { headers: { "X-Route-Cache": "MISS" } }
+        );
       }
     }
   } catch {
@@ -111,7 +116,8 @@ export async function GET(req: NextRequest) {
   };
 
   setBoundedCache(cacheKey, fallback, 60_000);
-  return NextResponse.json(fallback, {
-    headers: { "X-Route-Cache": "FALLBACK" },
-  });
+  return NextResponse.json(
+    { ...fallback, routingSource: "FALLBACK_BEZIER" },
+    { headers: { "X-Route-Cache": "FALLBACK" } }
+  );
 }

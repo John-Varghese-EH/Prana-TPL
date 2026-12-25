@@ -154,6 +154,33 @@ describe("NH-16 Survival Optimization & AIS-125 Routing Engine", () => {
     expect(dhh?.isHeartbeatStale).toBe(true);
   });
 
+  it("routes Secondary IHT from CHC Jatni for Severe Neuro trauma directly to AIIMS Bhubaneswar excluding CHC Jatni", () => {
+    const origin = hospitals.find((h) => h.id === "chc-jatni")!;
+    const destinations = hospitals.filter((h) => h.id !== "chc-jatni");
+    const severeNeuro: TriagePayload = {
+      avpu: 3,
+      airwayCompromise: true,
+      bleeding: 1,
+      headInjury: 2,
+      helmetWorn: false,
+      victimCount: 1,
+      vehicleClass: 1,
+      unconscious: true,
+      entrapped: false,
+    };
+
+    const result = calculateSurvivalRouting(
+      origin.lat,
+      origin.lon,
+      severeNeuro,
+      destinations,
+      { weather: "MONSOON_RAIN", timeOfDay: "NIGHT" }
+    );
+
+    expect(result.rankedHospitals.some((r) => r.hospital.id === "chc-jatni")).toBe(false);
+    expect(result.optimal.hospital.id).toBe("aiims-bhubaneswar");
+  });
+
   it("generates a smooth 15-waypoint quadratic Bezier fallback curve preserving exact endpoints", () => {
     const pts = buildFallbackPolyline(20.172, 85.689, 20.2314, 85.7751, 15);
     expect(pts).toHaveLength(15);

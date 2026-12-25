@@ -5,6 +5,7 @@ import "@/app/globals.css";
 import { AuthProvider } from "@/components/controls/AuthProvider";
 import { ThemeProvider } from "@/components/controls/ThemeProvider";
 import { PwaRegistrar } from "@/components/layout/PwaRegistrar";
+import { EnvProvider } from "@/lib/routing/envContext";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -71,10 +72,12 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen antialiased selection:bg-[#2563EB]/20">
         <ThemeProvider>
-          <AuthProvider>
-            <PwaRegistrar />
-            {children}
-          </AuthProvider>
+          <EnvProvider>
+            <AuthProvider>
+              <PwaRegistrar />
+              {children}
+            </AuthProvider>
+          </EnvProvider>
         </ThemeProvider>
       </body>
     </html>

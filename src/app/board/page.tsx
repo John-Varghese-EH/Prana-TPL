@@ -43,12 +43,12 @@ export default function WallboardPage() {
   const [hospitalStatuses, setHospitalStatuses] = useState<
     Record<string, HospitalLiveStatus>
   >({});
-  const [nowMs, setNowMs] = useState(Date.now());
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     const unsubInc = subscribeIncidents((items) => setIncidents(items));
     const unsubHosp = subscribeHospitalStatuses((map) => setHospitalStatuses(map));
-    const tick = setInterval(() => setNowMs(Date.now()), 1000);
+    const tick = setInterval(() => setNowMs(Date.now()), 15_000);
     return () => {
       unsubInc();
       unsubHosp();
@@ -67,16 +67,30 @@ export default function WallboardPage() {
     let red = 0;
     let openBeds = 0;
     let totalBeds = 0;
+    let level1Ready = 0;
+    let pmRahatCount = 0;
     for (const h of hospitals) {
       if (h.liveStatus.status === "RED") red++;
       else if (h.liveStatus.status === "AMBER") amber++;
       else green++;
       openBeds += h.liveStatus.availableTraumaBeds;
       totalBeds += h.totalTraumaBeds;
+      if (h.tplScore >= 0.85 && h.liveStatus.status !== "RED") level1Ready++;
+      if (h.pmRahatEmpaneled) pmRahatCount++;
     }
     const dispatched = incidents.filter((i) => i.status === "DISPATCHED").length;
     const arrived = incidents.filter((i) => i.status === "ARRIVED").length;
-    return { green, amber, red, openBeds, totalBeds, dispatched, arrived };
+    return {
+      green,
+      amber,
+      red,
+      openBeds,
+      totalBeds,
+      level1Ready,
+      pmRahatCount,
+      dispatched,
+      arrived,
+    };
   }, [hospitals, incidents]);
 
   return (
@@ -109,45 +123,41 @@ export default function WallboardPage() {
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <div className="prana-card-dark p-4">
             <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
-              Active Incidents
+              Total Trauma Beds
             </div>
             <div className="font-mono-data mt-1 text-2xl font-semibold text-[#FAFAFA]">
-              {incidents.length}
+              {summary.totalBeds}
             </div>
           </div>
           <div className="prana-card-dark p-4">
             <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
-              Dispatched
-            </div>
-            <div className="font-mono-data mt-1 text-2xl font-semibold text-[#60A5FA]">
-              {summary.dispatched}
-            </div>
-          </div>
-          <div className="prana-card-dark p-4">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
-              Arrived ER
+              Available Beds
             </div>
             <div className="font-mono-data mt-1 text-2xl font-semibold text-[#34D399]">
-              {summary.arrived}
+              {summary.openBeds}
             </div>
           </div>
           <div className="prana-card-dark p-4">
             <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
-              ER Green / Amber / Red
+              Level-1 Ready
             </div>
-            <div className="font-mono-data mt-1 text-xl font-semibold">
-              <span className="text-[#34D399]">{summary.green}</span>
-              <span className="mx-1 text-[#52525B]">/</span>
-              <span className="text-[#FBBF24]">{summary.amber}</span>
-              <span className="mx-1 text-[#52525B]">/</span>
-              <span className="text-[#F87171]">{summary.red}</span>
+            <div className="font-mono-data mt-1 text-2xl font-semibold text-[#60A5FA]">
+              {summary.level1Ready}
+            </div>
+          </div>
+          <div className="prana-card-dark p-4">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+              PM-RAHAT Empaneled
+            </div>
+            <div className="font-mono-data mt-1 text-2xl font-semibold text-[#34D399]">
+              {summary.pmRahatCount}
             </div>
           </div>
           <div className="prana-card-dark p-4 sm:col-span-2">
             <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.06em] text-[#71717A]">
               <span>Network Trauma Beds Open</span>
               <span className="font-mono-data text-[#FAFAFA]">
-                {summary.openBeds} / {summary.totalBeds}
+                {summary.openBeds} / {summary.totalBeds} ({summary.dispatched} Dispatched)
               </span>
             </div>
             <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-white/10">
@@ -218,35 +228,60 @@ export default function WallboardPage() {
                           </span>
                         </td>
                         <td className="px-3 py-2.5 text-center">
-                          <Scan
-                            className={`mx-auto h-3.5 w-3.5 ${
-                              h.liveStatus.ctOperational
-                                ? "text-[#34D399]"
-                                : "text-[#52525B]"
-                            }`}
-                            strokeWidth={1.75}
-                          />
+                          {h.liveStatus.ctOperational ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#059669]/40 bg-[#059669]/15 px-2 py-0.5 font-mono-data text-[9.5px] font-semibold text-[#6EE7B7]">
+                              <Scan className="h-3 w-3" strokeWidth={1.75} />
+                              24x7 OK
+                            </span>
+                          ) : h.has24x7Ct ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#DC2626]/40 bg-[#DC2626]/15 px-2 py-0.5 font-mono-data text-[9.5px] font-semibold text-[#FCA5A5]">
+                              <Scan className="h-3 w-3" strokeWidth={1.75} />
+                              CT DOWN
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-2 py-0.5 font-mono-data text-[9.5px] font-medium text-[#A1A1AA]">
+                              <Scan className="h-3 w-3" strokeWidth={1.75} />
+                              NO CT
+                            </span>
+                          )}
                         </td>
                         <td className="px-3 py-2.5 text-center">
-                          <Droplets
-                            className={`mx-auto h-3.5 w-3.5 ${
-                              h.liveStatus.bloodBankReady
-                                ? "text-[#34D399]"
-                                : "text-[#52525B]"
-                            }`}
-                            strokeWidth={1.75}
-                          />
+                          {h.liveStatus.bloodBankReady ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#059669]/40 bg-[#059669]/15 px-2 py-0.5 font-mono-data text-[9.5px] font-semibold text-[#6EE7B7]">
+                              <Droplets className="h-3 w-3" strokeWidth={1.75} />
+                              READY
+                            </span>
+                          ) : h.hasBloodBank ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#D97706]/40 bg-[#D97706]/15 px-2 py-0.5 font-mono-data text-[9.5px] font-semibold text-[#FCD34D]">
+                              <Droplets className="h-3 w-3" strokeWidth={1.75} />
+                              LOW STOCK
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-2 py-0.5 font-mono-data text-[9.5px] font-medium text-[#A1A1AA]">
+                              <Droplets className="h-3 w-3" strokeWidth={1.75} />
+                              NONE
+                            </span>
+                          )}
                         </td>
                         <td className="font-mono-data px-3 py-2.5 text-right text-[#FAFAFA]">
                           {h.liveStatus.availableTraumaBeds}/{h.totalTraumaBeds}
                         </td>
                         <td
+                          title={
+                            h.isStale
+                              ? "Heartbeat exceeds 30 minutes. Live bed confidence decayed toward baseline CoERS TPL."
+                              : "Fresh facility capacity heartbeat."
+                          }
                           className={`font-mono-data px-4 py-2.5 text-right text-[11px] ${
                             h.isStale ? "text-[#FBBF24]" : "text-[#A1A1AA]"
                           }`}
                         >
-                          {formatAgeMin(h.liveStatus.lastHeartbeatAt, nowMs)}
-                          {h.isStale ? " STALE" : ""}
+                          <span>{formatAgeMin(h.liveStatus.lastHeartbeatAt, nowMs)}</span>
+                          {h.isStale && (
+                            <span className="ml-1.5 rounded border border-[#D97706]/40 bg-[#D97706]/20 px-1.5 py-0.5 text-[9px] font-semibold text-[#FCD34D]">
+                              STALE (&gt;30m)
+                            </span>
+                          )}
                         </td>
                       </tr>
                     );

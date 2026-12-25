@@ -20,6 +20,7 @@ import {
   NH16_DEFAULT_CRASH_PIN,
 } from "@/lib/data/nh16Hospitals";
 import { calculateSurvivalRouting } from "@/lib/routing/survivalEngine";
+import { useEnvConditions } from "@/lib/routing/envContext";
 import type { TriagePayload } from "@/lib/types/domain";
 
 const BIT_FIELDS = [
@@ -95,6 +96,7 @@ const SCENARIOS: Array<{
 ];
 
 export default function DiagnosticsPage() {
+  const { environment } = useEnvConditions();
   const baselineSms = useMemo(
     () =>
       encodePranaSms({
@@ -187,10 +189,10 @@ export default function DiagnosticsPage() {
         NH16_DEFAULT_CRASH_PIN.lon,
         sc.triage,
         hospitals,
-        { weather: "MONSOON_RAIN", timeOfDay: "NIGHT" }
+        environment
       ),
     }));
-  }, []);
+  }, [environment]);
 
   return (
     <div className="min-h-[100dvh] bg-[#09090B] text-[#FAFAFA]">

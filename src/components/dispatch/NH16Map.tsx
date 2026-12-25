@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   CircleMarker,
   MapContainer,
@@ -58,6 +58,13 @@ export default function NH16Map({
 }: NH16MapProps) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    return () => setMounted(false);
+  }, []);
+
   const optimalEntry = rankedHospitals.find((h) => h.hospital.id === optimalId);
   const naiveEntry = rankedHospitals.find((h) => h.hospital.id === naiveId);
 
@@ -79,10 +86,19 @@ export default function NH16Map({
         ]
       : []);
 
+  if (!mounted) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-[#09090B] text-xs text-[#A1A1AA]">
+        Initializing corridor map...
+      </div>
+    );
+  }
+
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#09090B]">
       <MapContainer
-        center={[20.22, 85.75]}
+        key="nh16-corridor-map"
+        center={[20.24, 85.75]}
         zoom={11}
         scrollWheelZoom={true}
         className="h-full w-full"
@@ -224,6 +240,21 @@ export default function NH16Map({
           );
         })}
       </MapContainer>
+
+      {/* Honest Route Engine Status Pill (top-right) */}
+      <div className="pointer-events-none absolute right-3 top-3 z-[400] inline-flex items-center gap-1.5 rounded-md border border-[#27272A] bg-[#09090B]/92 px-2.5 py-1 font-mono-data text-[10px] font-medium text-[#FAFAFA] backdrop-blur-md">
+        <span
+          className={`h-1.5 w-1.5 rounded-full ${
+            optimalRoute?.source === "OSRM_LIVE" ? "bg-[#059669]" : "bg-[#D97706]"
+          }`}
+        />
+        <span>
+          Route Engine:{" "}
+          {optimalRoute?.source === "OSRM_LIVE"
+            ? "OSRM Live"
+            : "Offline Bezier Fallback"}
+        </span>
+      </div>
 
       {/* Dark Glass Legend Overlay */}
       <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3 rounded-md border border-[#27272A] bg-[#09090B]/90 px-3 py-1.5 text-[10px] font-medium text-[#FAFAFA] backdrop-blur-md">

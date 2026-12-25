@@ -12,6 +12,7 @@ import {
   Unlock,
 } from "lucide-react";
 import { TactileSwitch } from "@/components/controls/TactileSwitch";
+import { buildTraiDltAlert } from "@/lib/telecom/dltTemplate";
 import type {
   RoutingEnvironment,
   SurvivalRoutingResult,
@@ -125,6 +126,14 @@ export function RouteInspector({
 
         {/* Environment Multipliers */}
         <div className="divide-y divide-[#27272A]">
+          <div className="flex flex-wrap items-center gap-1.5 px-4 py-2 font-mono-data text-[10px]">
+            <span className="rounded border border-[#27272A] bg-[#18181B] px-2 py-0.5 text-[#D4D4D8]">
+              {isRain ? "Monsoon Rain 1.35x" : "Clear 1.0x"}
+            </span>
+            <span className="rounded border border-[#27272A] bg-[#18181B] px-2 py-0.5 text-[#D4D4D8]">
+              {isNight ? "Night 1.15x" : "Day 1.0x"}
+            </span>
+          </div>
           <div className="flex items-center justify-between px-4 py-2.5">
             <div className="flex items-center gap-2 text-xs text-[#D4D4D8]">
               {isNight ? (
@@ -185,8 +194,26 @@ export function RouteInspector({
               </span>
             )}
           </div>
+          {routing.dispatchMfrTag && (
+            <div className="mt-1.5 inline-flex items-center rounded border border-[#D97706]/40 bg-[#D97706]/15 px-2 py-0.5 font-mono-data text-[9.5px] font-semibold text-[#FCD34D]">
+              TYPE_A_MFR First-Responder Tag (ETA &gt;20m Monsoon)
+            </div>
+          )}
           <p className="mt-1 text-[11px] leading-snug text-[#71717A]">
             {routing.ambulanceReason}
+          </p>
+          <p className="mt-1.5 font-mono-data text-[9.5px] text-[#52525B]">
+            TRAI DLT -G:{" "}
+            {
+              buildTraiDltAlert({
+                incidentId: "ACTIVE",
+                hospitalShortName: optimal.hospital.shortName,
+                etaMinutes: optimal.effectiveDriveMin,
+                severity: routing.traumaProfile,
+                prep: routing.logisticParams.requiredCapabilities.join("/"),
+                reference: "OD108",
+              }).rendered
+            }
           </p>
         </div>
 
@@ -226,6 +253,14 @@ export function RouteInspector({
                         <span className="truncate font-medium text-[#FAFAFA]">
                           {row.hospital.shortName}
                         </span>
+                        {row.isHeartbeatStale && (
+                          <span
+                            title="Heartbeat exceeds 30 minutes. Confidence dampened toward baseline TPL."
+                            className="shrink-0 rounded border border-[#D97706]/40 bg-[#D97706]/15 px-1 py-0.5 font-mono-data text-[8.5px] font-semibold text-[#FCD34D]"
+                          >
+                            STALE
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="font-mono-data px-1.5 py-2 text-right tabular-nums text-[#A1A1AA]">

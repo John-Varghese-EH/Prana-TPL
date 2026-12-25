@@ -7,6 +7,7 @@ import {
   encodePranaSms,
 } from "@/lib/codec/smsProtocol";
 import { NH16_DEFAULT_CRASH_PIN } from "@/lib/data/nh16Hospitals";
+import { buildTraiDltAlert } from "@/lib/telecom/dltTemplate";
 import { sha256SaltedHex } from "@/lib/standards/edarBuilder";
 import type { IncidentRecord, TriagePayload } from "@/lib/types/domain";
 
@@ -204,6 +205,36 @@ export function SmsIngestModal({ open, onClose, onIngest }: SmsIngestModalProps)
             </div>
           </div>
         )}
+
+        {/* TRAI DLT P2P vs A2P Telecom Split Panel */}
+        <div className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-3 text-[11px] sm:grid-cols-2">
+          <div>
+            <div className="font-mono-data text-[10px] font-semibold uppercase tracking-[0.05em] text-[#52525B]">
+              Inbound Field Report (P2P GSM-7)
+            </div>
+            <p className="mt-0.5 leading-snug text-[#52525B]">
+              51-char PRANA1| packet to carrier-neutral 10-digit Virtual Long Code
+              (bypasses TRAI DLT scrubbing; Jio, Airtel, Vi, BSNL compatible).
+            </p>
+          </div>
+          <div>
+            <div className="font-mono-data text-[10px] font-semibold uppercase tracking-[0.05em] text-[#52525B]">
+              Outbound ER / 108 Alert (A2P TRAI DLT -G)
+            </div>
+            <p className="mt-0.5 break-words font-mono-data text-[10px] leading-snug text-[#09090B]">
+              {
+                buildTraiDltAlert({
+                  incidentId: result?.incidentId ?? "PRN-00000000",
+                  hospitalShortName: "AIIMS BBSR",
+                  etaMinutes: 18,
+                  severity: "HEAD_NEURO",
+                  prep: "CT/Neuro",
+                  reference: "OD108",
+                }).rendered
+              }
+            </p>
+          </div>
+        </div>
 
         <div className="mt-4 flex items-center justify-end gap-2">
           <button

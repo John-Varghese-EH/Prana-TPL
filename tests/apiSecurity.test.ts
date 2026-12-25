@@ -81,7 +81,7 @@ describe("API Route Security & Validation", () => {
     });
     const res = await webhookPost(req);
     const data = (await res.json()) as { ok: boolean; senderStored: boolean };
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(201);
     expect(data.ok).toBe(true);
     expect(data.senderStored).toBe(false);
   });
@@ -109,7 +109,7 @@ describe("API Route Security & Validation", () => {
       },
     });
     const goodRes = await webhookPost(goodReq);
-    expect(goodRes.status).toBe(200);
+    expect(goodRes.status).toBe(201);
   });
 
   it("rejects out-of-range coordinates with 400 on /api/route-calc", async () => {

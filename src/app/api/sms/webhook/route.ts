@@ -5,15 +5,16 @@ import {
   ChecksumMismatchError,
   decodePranaSms,
   formatIncidentCode,
-  PRANA_SMS_PREFIX,
-  PRANA_SMS_TOTAL_LENGTH,
   SmsProtocolError,
 } from "@/lib/codec/smsProtocol";
+import { mergeAllHospitals } from "@/lib/data/nh16Hospitals";
+import { calculateSurvivalRouting } from "@/lib/routing/survivalEngine";
 
 interface GatewayWebhookBody {
   event?: string;
   message?: string;
   rawSms?: string;
+  sender?: string;
   payload?: {
     message?: string;
     phoneNumber?: string;
@@ -22,12 +23,17 @@ interface GatewayWebhookBody {
 }
 
 const MAX_BODY_BYTES = 8192;
+const PRANA_PACKET_REGEX = /PRANA1\|[A-Za-z0-9+/=]{44}/;
 
 function extractPranaPacket(text: string): string | null {
-  const start = text.indexOf(PRANA_SMS_PREFIX);
-  if (start === -1) return null;
-  const candidate = text.slice(start, start + PRANA_SMS_TOTAL_LENGTH).trim();
-  return candidate.length === PRANA_SMS_TOTAL_LENGTH ? candidate : null;
+  const match = text.match(PRANA_PACKET_REGEX);
+  return match ? match[0] : null;
+}
+
+function hashSenderPhone(phone: string | undefined): string | null {
+  if (!phone) return null;
+  const salt = process.env.SMS_SENDER_SALT || "prana-dpdp-7f-sms-v1";
+  return createHash("sha256").update(`${salt}:${phone.trim()}`).digest("hex").slice(0, 16);
 }
 
 function verifyWebhookSecret(provided: string | null): boolean {
@@ -40,11 +46,15 @@ function verifyWebhookSecret(provided: string | null): boolean {
 }
 
 /**
- * Inbound SMS webhook endpoint for Android SMS bridge integrations.
+ * Inbound SMS webhook endpoint for capcom6/android-sms-gateway and direct bridge payloads.
  * Verifies optional SMS_WEBHOOK_SECRET via timing-safe digest comparison.
  */
 export async function POST(req: NextRequest) {
-  if (!verifyWebhookSecret(req.headers.get("x-prana-webhook-secret"))) {
+  const providedSecret =
+    req.headers.get("x-webhook-secret") ??
+    req.headers.get("x-prana-webhook-secret");
+
+  if (!verifyWebhookSecret(providedSecret)) {
     return NextResponse.json(
       { ok: false, code: "UNAUTHORIZED", error: "Invalid webhook secret." },
       { status: 401 }
@@ -73,23 +83,44 @@ export async function POST(req: NextRequest) {
 
     const packetString = extractPranaPacket(rawText) ?? rawText.trim();
     const decoded = decodePranaSms(packetString);
+    const hospitals = mergeAllHospitals({});
+    const routing = calculateSurvivalRouting(
+      decoded.packet.lat,
+      decoded.packet.lon,
+      decoded.packet.triage,
+      hospitals,
+      { weather: "CLEAR", timeOfDay: "DAY" }
+    );
 
-    return NextResponse.json({
-      ok: true,
-      event: body.event ?? "sms:received",
-      incidentId: formatIncidentCode(decoded.packet.incidentId),
-      rawPacket: decoded.rawPacket,
-      byteLength: decoded.byteLength,
-      crcHex: decoded.crcHex,
-      bitmaskHex: decoded.bitmaskHex,
-      reporterHashHex: bytesToHex(decoded.packet.reporterHashBytes),
-      packet: {
-        ...decoded.packet,
-        reporterHashBytes: Array.from(decoded.packet.reporterHashBytes),
+    const rawPhone = body.payload?.phoneNumber ?? body.sender;
+    const saltedSenderHash = hashSenderPhone(rawPhone);
+
+    return NextResponse.json(
+      {
+        ok: true,
+        event: body.event ?? "sms:received",
+        ingestChannel: "SMS_GATEWAY",
+        incidentId: formatIncidentCode(decoded.packet.incidentId),
+        optimalHospitalId: routing.optimal.hospital.id,
+        ais125Class: routing.ambulanceType,
+        crcValid: true,
+        rawPacket: decoded.rawPacket,
+        byteLength: decoded.byteLength,
+        crcHex: decoded.crcHex,
+        bitmaskHex: decoded.bitmaskHex,
+        isStaleEpoch: decoded.isStaleEpoch,
+        telemetrySource: decoded.telemetrySource,
+        reporterHashHex: bytesToHex(decoded.packet.reporterHashBytes),
+        saltedSenderHash,
+        packet: {
+          ...decoded.packet,
+          reporterHashBytes: Array.from(decoded.packet.reporterHashBytes),
+        },
+        // Raw phone number is never persisted or echoed back.
+        senderStored: false,
       },
-      // Sender phone number is intentionally discarded after verification.
-      senderStored: false,
-    });
+      { status: 201 }
+    );
   } catch (err) {
     if (err instanceof ChecksumMismatchError) {
       return NextResponse.json(
