@@ -225,8 +225,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Full-width obsidian-to-canvas transition band placed below the video */}
-      <div className="prana-hero-to-canvas w-full pb-12 pt-4 sm:pb-16 sm:pt-6">
+      {/* Full-width obsidian-to-canvas transition band behind preview card */}
+      <div className="prana-hero-to-canvas w-full pb-10 pt-8 sm:pb-12 sm:pt-12">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <section className="preview-lift relative z-20 -mt-8 sm:-mt-10">
             <LiveWorkspacePreview />

@@ -467,18 +467,20 @@ body {
   color: #fafafa;
 }
 
-/* Spacious smooth transition from obsidian hero to light or dark canvas (sits below video) */
+/* Smooth obsidian-to-light fade behind the preview card, settling on #f2f2f7 before next section */
 .prana-hero-to-canvas {
   background: linear-gradient(
     to bottom,
     #09090b 0%,
-    #09090b 14%,
-    #111116 26%,
-    #23232b 40%,
-    #4c4c56 54%,
-    #8c8c96 68%,
-    #c9c9d1 81%,
-    #e6e6ec 91%,
+    #0e0e13 12%,
+    #191920 25%,
+    #2c2c36 38%,
+    #484854 50%,
+    #6d6d7a 62%,
+    #9898a3 73%,
+    #c3c3cc 83%,
+    #e2e2e8 91%,
+    #f2f2f7 98%,
     #f2f2f7 100%
   );
 }

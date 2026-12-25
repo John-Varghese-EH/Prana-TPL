@@ -10,6 +10,7 @@ import {
   CloudRain,
   ShieldCheck,
 } from "lucide-react";
+import { TactileSwitch } from "@/components/controls/TactileSwitch";
 import { useTheme } from "@/components/controls/ThemeProvider";
 import { PranaLogo } from "@/components/layout/PranaLogo";
 import {
@@ -171,41 +172,28 @@ export function LiveWorkspacePreview() {
         </div>
 
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={rainNight}
-            aria-label="Toggle rain and night routing multipliers"
-            onClick={() => setRainNight((v) => !v)}
-            className={`inline-flex items-center gap-2 text-[11px] font-medium transition-colors ${
-              isDark
-                ? "text-zinc-300 hover:text-white"
-                : "text-zinc-600 hover:text-zinc-950"
-            }`}
-          >
+          <div className="flex items-center gap-2 text-[11px] font-medium">
             <CloudRain
               className={`h-3.5 w-3.5 ${
                 isDark ? "text-blue-400" : "text-blue-600"
               }`}
               strokeWidth={1.75}
             />
-            <span className="hidden sm:inline">Rain + Night</span>
             <span
-              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
-                rainNight
-                  ? "border-blue-500/40 bg-blue-600"
-                  : isDark
-                  ? "border-white/[0.12] bg-white/[0.08]"
-                  : "border-black/[0.1] bg-zinc-200"
+              className={`hidden sm:inline ${
+                isDark ? "text-zinc-300" : "text-zinc-600"
               }`}
             >
-              <span
-                className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform ${
-                  rainNight ? "translate-x-[18px]" : "translate-x-[2px]"
-                }`}
-              />
+              Rain + Night
             </span>
-          </button>
+            <TactileSwitch
+              checked={rainNight}
+              onCheckedChange={setRainNight}
+              ariaLabel="Toggle rain and night routing multipliers"
+              accent="blue"
+              variant={isDark ? "dark" : "light"}
+            />
+          </div>
 
           <span
             className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono-data text-[10px] font-semibold ${
