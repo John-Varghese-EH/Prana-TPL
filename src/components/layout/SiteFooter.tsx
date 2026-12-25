@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, Map as MapIcon } from "lucide-react";
+import { ArrowUpRight, Code2, Map as MapIcon } from "lucide-react";
 import { useTheme } from "@/components/controls/ThemeProvider";
 import { ThemeToggle } from "@/components/controls/ThemeToggle";
 import { PranaLogo } from "@/components/layout/PranaLogo";
@@ -138,23 +138,27 @@ export function SiteFooter() {
         </div>
 
         {/* Bottom metadata & theme switcher */}
-        <div className="mt-6 flex items-center justify-between gap-3 border-t border-black/[0.07] pt-4 text-[11px] text-[#71717A] dark:border-white/[0.08] sm:mt-8 sm:gap-4 sm:pt-5 sm:text-xs">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.07] pt-4 text-[11px] text-[#71717A] dark:border-white/[0.08] sm:mt-8 sm:gap-4 sm:pt-5 sm:text-xs">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span>&copy; {year} PranaTPL</span>
-            <span aria-hidden="true">&middot;</span>
-            <span>Zero PII stored</span>
-            <span aria-hidden="true" className="hidden sm:inline">
-              &middot;
-            </span>
-            <span className="hidden sm:inline">DPDP Act 2023 Sec 7(f)</span>
-            <span aria-hidden="true" className="hidden sm:inline">
-              &middot;
-            </span>
-            <span className="hidden sm:inline">HL7 FHIR R4</span>
-            <span aria-hidden="true" className="hidden sm:inline">
-              &middot;
-            </span>
-            <span className="hidden sm:inline">eDAR Ready</span>
+            <span>&copy; {year} PranaTPL - Pre-Hospital Trauma Dispatch &amp; Capability-Weighted Routing OS</span>
+            <span aria-hidden="true">|</span>
+            <span>DPDP Act 2023 Sec 7(f) &amp; Sec 8</span>
+            <span aria-hidden="true" className="hidden sm:inline">|</span>
+            <span className="hidden sm:inline">MV Act Sec 134A</span>
+            <span aria-hidden="true" className="hidden sm:inline">|</span>
+            <span className="hidden sm:inline">GIGW 3.0 / WCAG 2.1 AA</span>
+            <span aria-hidden="true" className="hidden sm:inline">|</span>
+            <span className="hidden sm:inline">India Compute (bom1 / asia-south1)</span>
+            <span aria-hidden="true">|</span>
+            <a
+              href={process.env.NEXT_PUBLIC_GITHUB_URL || "https://github.com/John-Varghese-EH/PranaTPL"}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-medium text-[#09090B] hover:underline dark:text-[#FAFAFA]"
+            >
+              <Code2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+              GitHub Repository
+            </a>
           </div>
           <div className="shrink-0">
             <ThemeToggle variant={isDark ? "dark" : "light"} />

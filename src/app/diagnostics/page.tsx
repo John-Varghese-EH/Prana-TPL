@@ -9,6 +9,9 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { TopNav } from "@/components/layout/TopNav";
+import { FailureModesPanel } from "@/components/diagnostics/FailureModesPanel";
+import { LiveTestRunner } from "@/components/diagnostics/LiveTestRunner";
+import { SovereignArchitecturePanel } from "@/components/diagnostics/SovereignArchitecturePanel";
 import {
   ChecksumMismatchError,
   decodePranaSms,
@@ -215,6 +218,8 @@ export default function DiagnosticsPage() {
         </div>
 
         {/* Unified 4-Column Top Metric Bar (2x2 on mobile) */}
+        <LiveTestRunner />
+
         <section className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#27272A] lg:overflow-hidden lg:rounded-lg lg:border lg:border-[#27272A] lg:bg-[#111113]">
           <div className="rounded-xl border border-[#27272A] bg-[#111113] px-4 py-3.5 lg:rounded-none lg:border-0 lg:bg-transparent">
             <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#71717A]">
@@ -584,6 +589,9 @@ export default function DiagnosticsPage() {
             </table>
           </div>
         </section>
+
+        <FailureModesPanel />
+        <SovereignArchitecturePanel />
       </main>
     </div>
   );
