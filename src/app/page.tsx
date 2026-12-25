@@ -73,7 +73,7 @@ const WORKSPACES = [
     href: "/diagnostics",
     title: "Diagnostics & Wallboard",
     desc: "Inspect the 31-byte SMS frame, test CRC-16 corruption rejection, hit the live SMS webhook, or open /board TV view.",
-    meta: "17/17 automated tests",
+    meta: "31/31 automated tests",
     icon: TerminalSquare,
     tone: "text-[#D97706] bg-[#FFFBEB] border-[#D97706]/20",
   },
@@ -146,7 +146,7 @@ export default function HomePage() {
     >
       <LandingNavbar />
 
-      {/* Full-bleed Looping Video Hero (stays obsidian in both light and dark modes) */}
+      {/* Full-bleed Looping Video Hero (stays dark in both light and dark modes) */}
       <section className="prana-hero-obsidian relative flex min-h-[560px] w-full flex-col justify-end overflow-hidden sm:h-[78svh] sm:max-h-[700px] sm:min-h-[580px]">
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
           <video
@@ -155,7 +155,7 @@ export default function HomePage() {
             loop
             playsInline
             aria-hidden="true"
-            className="h-[88%] w-[88%] max-w-[1160px] translate-x-[18%] translate-y-[8%] object-cover object-center opacity-90 [mask-image:radial-gradient(ellipse_62%_68%_at_50%_50%,black_38%,transparent_98%)] [-webkit-mask-image:radial-gradient(ellipse_62%_68%_at_50%_50%,black_38%,transparent_98%)]"
+            className="h-[88%] w-[88%] max-w-[1160px] translate-x-[18%] object-cover object-center opacity-95 [mask-image:radial-gradient(ellipse_62%_68%_at_50%_50%,black_38%,transparent_98%)] [-webkit-mask-image:radial-gradient(ellipse_62%_68%_at_50%_50%,black_38%,transparent_98%)]"
             src={BG_VIDEO}
           />
         </div>
@@ -163,11 +163,15 @@ export default function HomePage() {
         {/* Directional scrim keeps centered orb clear and left copy crisp */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/78 via-black/30 to-black/15"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/80 via-black/25 to-black/10"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/45"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/45"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#F2F2F7] via-[#F2F2F7]/30 to-transparent dark:from-[#09090B] dark:via-[#09090B]/35"
         />
 
         {/* Bottom-left editorial copy aligned with navbar logo */}
@@ -225,16 +229,11 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Full-width obsidian-to-canvas transition band behind preview card */}
-      <div className="prana-hero-to-canvas w-full pb-10 pt-8 sm:pb-12 sm:pt-12">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <section className="preview-lift relative z-20 -mt-8 sm:-mt-10">
-            <LiveWorkspacePreview />
-          </section>
-        </div>
-      </div>
-
-      <main className="mx-auto max-w-6xl px-4 pb-10 pt-4 sm:px-6 sm:pt-6">
+      <main className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+        {/* Interactive Workspace Preview peeking above the fold */}
+        <section className="preview-lift relative z-20 -mt-8 pb-16 sm:-mt-10 sm:pb-20">
+          <LiveWorkspacePreview />
+        </section>
         {/* 3-Step Flow */}
         <section className="flow-grid pb-16 sm:pb-20">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

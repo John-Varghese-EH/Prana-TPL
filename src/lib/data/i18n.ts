@@ -67,13 +67,13 @@ export interface TriageStrings {
 export const TRIAGE_I18N: Record<LanguageCode, TriageStrings> = {
   en: {
     appTitle: "Field Trauma Triage",
-    subtitle: "Fast emergency report for 108 / 112 ambulance dispatch — works offline",
+    subtitle: "Fast emergency report for 108/112 ambulance dispatch. Works offline.",
     locationLabel: "Incident Location",
     pinNh16: "NH-16 Bypass",
     refreshGps: "Use My GPS",
     offlineToggleLabel: "Test offline SMS mode",
-    onlineLabel: "Online — Live Sync",
-    offlineLabel: "Offline — SMS Backup",
+    onlineLabel: "Online (Live Sync)",
+    offlineLabel: "Offline (SMS Backup)",
     sections: {
       avpu: "Patient Responsiveness",
       bleeding: "Visible Bleeding",

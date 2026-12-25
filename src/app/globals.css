@@ -473,9 +473,9 @@ a,
   background-color: #e4e4e7;
 }
 
-/* Hero canvas stays obsidian in both light and dark themes */
+/* Hero canvas stays pure black in both light and dark themes to match video edges */
 .prana-hero-obsidian {
-  background-color: #09090b;
+  background-color: #000000;
   color: #fafafa;
 }
 
