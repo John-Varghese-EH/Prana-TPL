@@ -19,7 +19,7 @@ export default function LoginPage() {
   const [role, setRole] = useState<OperatorRole>("DISPATCHER");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [facilityId, setFacilityId] = useState("aiims-bhubaneswar");
+  const [facilityId, setFacilityId] = useState(NH16_HOSPITALS[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 

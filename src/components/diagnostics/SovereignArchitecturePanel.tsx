@@ -99,22 +99,29 @@ export function SovereignArchitecturePanel() {
                 <td className="px-4 py-2 font-sans text-[#A1A1AA]">ESP32 + MPU-6050 + NEO-6M + SIM800L</td>
               </tr>
               <tr>
-                <td className="px-4 py-2 font-sans text-[#FAFAFA]">Conservative Impact (8%)</td>
+                <td className="px-4 py-2 font-sans text-[#FAFAFA]">Illustrative Sensitivity (8%)</td>
                 <td className="px-4 py-2">182 NH-16 / 519 Odisha</td>
-                <td className="px-4 py-2 font-sans text-[#A1A1AA]">~Rs. 3,750 / life saved (200-fatality district)</td>
+                <td className="px-4 py-2 font-sans text-[#A1A1AA]">Scenario assumption (~Rs. 3,750/yr per modeled case, uncalibrated)</td>
               </tr>
               <tr>
-                <td className="px-4 py-2 font-sans text-[#FAFAFA]">Moderate Impact (13.2%)</td>
+                <td className="px-4 py-2 font-sans text-[#FAFAFA]">Illustrative Sensitivity (13.2%)</td>
                 <td className="px-4 py-2">300 NH-16 / 856 Odisha</td>
-                <td className="px-4 py-2 font-sans text-[#A1A1AA]">Lives saved per year (modeled)</td>
+                <td className="px-4 py-2 font-sans text-[#A1A1AA]">Annual scenario band (pending 90-day eDAR calibration)</td>
               </tr>
               <tr>
-                <td className="px-4 py-2 font-sans text-[#FAFAFA]">High-Impact (20%)</td>
+                <td className="px-4 py-2 font-sans text-[#FAFAFA]">Illustrative Sensitivity (20%)</td>
                 <td className="px-4 py-2 text-[#10B981]">454 NH-16 / 1,297 Odisha</td>
-                <td className="px-4 py-2 font-sans text-[#A1A1AA]">Lives saved per year (modeled)</td>
+                <td className="px-4 py-2 font-sans text-[#A1A1AA]">Upper scenario band (not a clinical mortality forecast)</td>
               </tr>
             </tbody>
           </table>
+        </div>
+        <div className="border-t border-[#27272A] bg-[#09090B]/60 px-4 py-2.5 text-[11px] leading-relaxed text-[#A1A1AA]">
+          <strong className="text-[#FAFAFA]">Statewide Portability:</strong>{" "}
+          At ~Rs. 60,000/district/year (~Rs. 5,000/mo, Rs. 0 citizen hardware CAPEX, illustrative), any Indian state can replace{" "}
+          <code className="font-mono-data text-[#D4D4D8]">src/lib/data/nh16Hospitals.ts</code>{" "}
+          with its own ABDM HFR JSON or CSV hospital list (matching the{" "}
+          <code className="font-mono-data text-[#D4D4D8]">HospitalFacility</code> schema) with zero routing, SMS, FHIR, or UI code changes.
         </div>
       </div>
     </section>

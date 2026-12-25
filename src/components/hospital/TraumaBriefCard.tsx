@@ -388,7 +388,7 @@ export function TraumaBriefCard({
       <div className="flex flex-wrap items-center justify-between gap-2 bg-[#09090B] px-4 py-2.5">
         <span className="inline-flex items-center gap-1.5 font-mono-data text-[10px] tabular-nums text-[#71717A]">
           <Clock className="h-3 w-3" strokeWidth={1.75} />
-          Survival S:{" "}
+          Readiness Idx:{" "}
           <strong className="text-[#FAFAFA]">
             {((incident.survivalScore ?? 0) * 100).toFixed(1)}%
           </strong>

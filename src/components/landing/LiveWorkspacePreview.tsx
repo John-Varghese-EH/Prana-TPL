@@ -358,7 +358,7 @@ export function LiveWorkspacePreview() {
               </div>
               <div className="shrink-0 text-right">
                 <div className="font-mono-data text-[10px] uppercase tracking-[0.06em] text-zinc-500">
-                  SURVIVAL
+                  READINESS INDEX
                 </div>
                 <div
                   className={`font-mono-data text-2xl font-semibold leading-tight tabular-nums ${
@@ -426,7 +426,7 @@ export function LiveWorkspacePreview() {
               </div>
               <div className="shrink-0 text-right">
                 <div className="font-mono-data text-[10px] uppercase tracking-[0.06em] text-zinc-500">
-                  SURVIVAL
+                  READINESS INDEX
                 </div>
                 <div
                   className={`font-mono-data text-2xl font-semibold leading-tight tabular-nums ${
@@ -450,6 +450,9 @@ export function LiveWorkspacePreview() {
               />
             </div>
           </div>
+          <p className="pt-0.5 text-right font-mono-data text-[10px] text-zinc-500">
+            Heuristic model (excludes pickup time). Pending Odisha 108/eDAR calibration.
+          </p>
         </div>
       </div>
     </div>

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { TactileSwitch } from "@/components/controls/TactileSwitch";
 import type {
+  PickupLegResult,
   RoutingEnvironment,
   SurvivalRoutingResult,
 } from "@/lib/types/domain";
@@ -21,6 +22,9 @@ interface RouteInspectorProps {
   routing: SurvivalRoutingResult;
   environment: RoutingEnvironment;
   onEnvironmentChange: (next: RoutingEnvironment) => void;
+  simulatePickup?: boolean;
+  onToggleSimulatePickup?: (checked: boolean) => void;
+  pickupLeg?: PickupLegResult | null;
   onDispatch: () => void;
   dispatching: boolean;
   dispatchedHospitalName?: string;
@@ -36,6 +40,9 @@ export function RouteInspector({
   routing,
   environment,
   onEnvironmentChange,
+  simulatePickup = false,
+  onToggleSimulatePickup,
+  pickupLeg = null,
   onDispatch,
   dispatching,
   dispatchedHospitalName,
@@ -79,12 +86,46 @@ export function RouteInspector({
           </div>
           <div className="p-4">
             <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#71717A]">
-              Survival Gain
+              Modeled Odds
             </div>
             <div className="font-mono-data mt-1 text-[28px] font-semibold leading-none tracking-tight tabular-nums text-[#FAFAFA]">
               {routing.survivalGainRatio.toFixed(2)}
               <span className="ml-0.5 text-xs font-normal text-[#71717A]">x</span>
             </div>
+          </div>
+        </div>
+        <div className="space-y-1.5 px-4 py-2.5 font-mono-data text-[10px] leading-snug text-[#71717A]">
+          <div>
+            {pickupLeg
+              ? "Heuristic readiness index including simulated 108 pickup (t_pickup). Production joins live AIS-140 GPS feeds."
+              : "Heuristic readiness index (Crash to Hospital). Toggle Simulate 108 Pickup below to include t_pickup."}
+          </div>
+          <div className="rounded-md border border-[#27272A] bg-[#09090B] px-2.5 py-1.5 text-[9.5px] tabular-nums text-[#D4D4D8]">
+            {pickupLeg ? (
+              <>
+                <span className="text-[#10B981]">t_pickup {pickupLeg.effectivePickupMin.toFixed(1)}m</span>
+                {" + t_drive "}
+                {optimal.effectiveDriveMin.toFixed(1)}m
+                {" + t_queue "}
+                {optimal.totalQueueMin}m
+                {" + Δt_transfer "}
+                {optimal.transferPenaltyMin}m
+                {" = "}
+                <strong className="text-[#FAFAFA]">{optimal.tDefMin.toFixed(1)}m</strong>
+              </>
+            ) : (
+              <>
+                {"t_drive "}
+                {optimal.effectiveDriveMin.toFixed(1)}m
+                {" + t_queue "}
+                {optimal.totalQueueMin}m
+                {" + Δt_transfer "}
+                {optimal.transferPenaltyMin}m
+                {" = "}
+                <strong className="text-[#FAFAFA]">{optimal.tDefMin.toFixed(1)}m</strong>
+                <span className="text-[#52525B]"> (t_pickup excluded)</span>
+              </>
+            )}
           </div>
         </div>
 
@@ -183,6 +224,49 @@ export function RouteInspector({
               accent="blue"
             />
           </div>
+
+          {onToggleSimulatePickup && (
+            <div className="px-4 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2 text-xs text-[#D4D4D8]">
+                  <Ambulance
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      simulatePickup ? "text-[#10B981]" : "text-[#71717A]"
+                    }`}
+                    strokeWidth={1.75}
+                  />
+                  <span className="truncate">Simulate 108 Pickup</span>
+                  <span className="shrink-0 rounded border border-[#27272A] bg-[#18181B] px-1 py-0.5 font-mono-data text-[9px] text-[#71717A]">
+                    SIM
+                  </span>
+                </div>
+                <TactileSwitch
+                  checked={simulatePickup}
+                  onCheckedChange={onToggleSimulatePickup}
+                  ariaLabel="Toggle simulated 108 ambulance base pickup time"
+                  accent="blue"
+                />
+              </div>
+              {pickupLeg && (
+                <div className="mt-1.5 space-y-0.5 font-mono-data text-[10px] tabular-nums text-[#A1A1AA]">
+                  <div>
+                    {pickupLeg.base.shortLabel} ({pickupLeg.distanceKm.toFixed(1)} km) ·{" "}
+                    <span className="text-[#10B981]">
+                      t_pickup {pickupLeg.effectivePickupMin.toFixed(1)}m
+                    </span>
+                  </div>
+                  <div className="text-[9.5px] text-[#52525B]">
+                    Adds real Golden Hour decay; hospital delta stays unchanged.
+                  </div>
+                  {!pickupLeg.tierMatched && (
+                    <div className="text-[9.5px] text-[#FCD34D]">
+                      Nearest staging base is a lower tier; fallback shown.
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Ambulance & PM-RAHAT */}
@@ -222,7 +306,7 @@ export function RouteInspector({
                   <th className="px-1.5 py-1.5 text-right font-medium">Drive</th>
                   <th className="px-1.5 py-1.5 text-right font-medium">Wait</th>
                   <th className="px-1.5 py-1.5 text-right font-medium">Transfer</th>
-                  <th className="px-4 py-1.5 text-right font-medium">Survival</th>
+                  <th className="px-4 py-1.5 text-right font-medium">Readiness</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#27272A]">

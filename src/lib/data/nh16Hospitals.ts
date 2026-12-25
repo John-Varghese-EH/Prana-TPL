@@ -1,4 +1,9 @@
-import type { HospitalFacility, HospitalLiveStatus, MergedHospital } from "@/lib/types/domain";
+import type {
+  AmbulanceBase,
+  HospitalFacility,
+  HospitalLiveStatus,
+  MergedHospital,
+} from "@/lib/types/domain";
 
 export const STALE_HEARTBEAT_THRESHOLD_MS = 30 * 60 * 1000; // 30 minutes
 
@@ -7,6 +12,49 @@ export const NH16_DEFAULT_CRASH_PIN = {
   lat: 20.172,
   lon: 85.689,
 };
+
+/**
+ * Simulated 108 staging posts along NH-16 for demonstration of t_pickup.
+ * Production replaces these with live AIS-140 GPS ambulance fleet feeds.
+ */
+export const SIMULATED_AMBULANCE_BASES: AmbulanceBase[] = [
+  {
+    id: "108-khordha-bypass",
+    label: "108 Khordha Bypass Post (SIM)",
+    shortLabel: "Khordha Bypass",
+    lat: 20.1782,
+    lon: 85.6438,
+    ambulanceType: "TYPE_D_ALS",
+    simulated: true,
+  },
+  {
+    id: "108-jatni-chc",
+    label: "108 Jatni Staging Point (SIM)",
+    shortLabel: "Jatni Post",
+    lat: 20.1635,
+    lon: 85.7082,
+    ambulanceType: "TYPE_C_BLS",
+    simulated: true,
+  },
+  {
+    id: "108-patrapada",
+    label: "108 Patrapada NH-16 Post (SIM)",
+    shortLabel: "Patrapada Post",
+    lat: 20.2389,
+    lon: 85.7586,
+    ambulanceType: "TYPE_D_ALS",
+    simulated: true,
+  },
+  {
+    id: "108-tangi",
+    label: "108 Tangi Highway Post (SIM)",
+    shortLabel: "Tangi Post",
+    lat: 19.935,
+    lon: 85.408,
+    ambulanceType: "TYPE_D_ALS",
+    simulated: true,
+  },
+];
 
 export const NH16_HOSPITALS: HospitalFacility[] = [
   {

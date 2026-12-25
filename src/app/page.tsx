@@ -73,7 +73,7 @@ const WORKSPACES = [
     href: "/diagnostics",
     title: "Diagnostics & Wallboard",
     desc: "Inspect the 31-byte SMS frame, test CRC-16 corruption rejection, hit the live SMS webhook, or open /board TV view.",
-    meta: "33/33 automated tests",
+    meta: "36/36 automated tests",
     icon: TerminalSquare,
     tone: "text-[#D97706] bg-[#FFFBEB] border-[#D97706]/20",
   },

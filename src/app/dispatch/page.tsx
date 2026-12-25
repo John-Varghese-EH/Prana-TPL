@@ -19,6 +19,8 @@ import {
 } from "@/lib/firebase/repository";
 import {
   calculateSurvivalRouting,
+  determineAis125Ambulance,
+  findNearestAmbulanceBase,
   type DriveOverride,
 } from "@/lib/routing/survivalEngine";
 import { useEnvConditions } from "@/lib/routing/envContext";
@@ -63,6 +65,7 @@ export default function DispatchPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { environment, setEnvironment } = useEnvConditions();
   const [ihtOriginId, setIhtOriginId] = useState<string | null>(null);
+  const [simulatePickup, setSimulatePickup] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [smsModalOpen, setSmsModalOpen] = useState(false);
   const [dispatching, setDispatching] = useState(false);
@@ -123,6 +126,17 @@ export default function DispatchPage() {
   const routeOriginLat = ihtOrigin?.lat ?? activeLat;
   const routeOriginLon = ihtOrigin?.lon ?? activeLon;
 
+  const pickupLeg = useMemo(() => {
+    if (!simulatePickup) return null;
+    const ambulance = determineAis125Ambulance(activeTriage);
+    return findNearestAmbulanceBase(
+      routeOriginLat,
+      routeOriginLon,
+      ambulance.type,
+      environment
+    );
+  }, [simulatePickup, activeTriage, routeOriginLat, routeOriginLon, environment]);
+
   const routing = useMemo(
     () =>
       calculateSurvivalRouting(
@@ -131,9 +145,18 @@ export default function DispatchPage() {
         activeTriage,
         routableHospitals,
         environment,
-        driveOverrides
+        driveOverrides,
+        { pickupMin: pickupLeg?.effectivePickupMin ?? 0 }
       ),
-    [routeOriginLat, routeOriginLon, activeTriage, routableHospitals, environment, driveOverrides]
+    [
+      routeOriginLat,
+      routeOriginLon,
+      activeTriage,
+      routableHospitals,
+      environment,
+      driveOverrides,
+      pickupLeg,
+    ]
   );
 
   const naiveHospitalId = routing.naiveNearest.hospital.id;
@@ -349,8 +372,13 @@ export default function DispatchPage() {
                 className="h-6 rounded-md border border-[#27272A] bg-[#18181B] px-1.5 text-[10px] text-[#D4D4D8] focus:border-[#2563EB] focus:outline-none"
               >
                 <option value="">Transfer from Clinic...</option>
-                <option value="chc-jatni">From CHC Jatni</option>
-                <option value="chc-tangi">From CHC Tangi</option>
+                {hospitals
+                  .filter((h) => h.level === "Primary/CHC")
+                  .map((h) => (
+                    <option key={h.id} value={h.id}>
+                      From {h.shortName}
+                    </option>
+                  ))}
               </select>
               <Link
                 href="/board"
@@ -363,13 +391,14 @@ export default function DispatchPage() {
 
           <div className="relative min-h-[calc(100dvh-176px)] flex-1 lg:min-h-0">
             <NH16Map
-              crashLat={activeLat}
-              crashLon={activeLon}
+              crashLat={routeOriginLat}
+              crashLon={routeOriginLon}
               rankedHospitals={routing.rankedHospitals}
               naiveId={naiveHospitalId}
               optimalId={optimalHospitalId}
               naiveRoute={naiveRoute}
               optimalRoute={optimalRoute}
+              pickupLeg={pickupLeg}
             />
 
             {/* Mobile Bottom Summary Card */}
@@ -385,6 +414,7 @@ export default function DispatchPage() {
                       {routing.minutesSaved.toFixed(1)}m saved
                     </span>{" "}
                     | {routing.survivalGainRatio.toFixed(2)}x
+                    {pickupLeg ? ` · T+${pickupLeg.effectivePickupMin.toFixed(0)}m SIM` : ""}
                   </div>
                 </div>
                 <button
@@ -418,6 +448,9 @@ export default function DispatchPage() {
             routing={routing}
             environment={environment}
             onEnvironmentChange={setEnvironment}
+            simulatePickup={simulatePickup}
+            onToggleSimulatePickup={setSimulatePickup}
+            pickupLeg={pickupLeg}
             onDispatch={handleDispatch}
             dispatching={dispatching}
             dispatchedHospitalName={dispatchedNotice}

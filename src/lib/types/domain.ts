@@ -96,6 +96,24 @@ export interface RoutingEnvironment {
   timeOfDay: TimeOfDayCondition;
 }
 
+export interface AmbulanceBase {
+  id: string;
+  label: string;
+  shortLabel: string;
+  lat: number;
+  lon: number;
+  ambulanceType: AmbulanceType;
+  simulated: true;
+}
+
+export interface PickupLegResult {
+  base: AmbulanceBase;
+  distanceKm: number;
+  baseDriveMin: number;
+  effectivePickupMin: number;
+  tierMatched: boolean;
+}
+
 export interface OsrmRouteResult {
   distanceKm: number;
   durationMin: number;
@@ -143,6 +161,7 @@ export interface SurvivalRoutingResult {
   ambulanceReason: string;
   dispatchMfrTag: boolean;
   excludedAmbulanceNote: string;
+  pickupMin: number;
   rankedHospitals: EvaluatedHospital[];
   naiveNearest: EvaluatedHospital;
   optimal: EvaluatedHospital;

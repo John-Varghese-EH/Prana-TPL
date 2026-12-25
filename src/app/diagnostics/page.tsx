@@ -525,7 +525,7 @@ export default function DiagnosticsPage() {
                     {result.minutesSaved.toFixed(1)}m saved
                   </span>
                   <span className="text-[#FAFAFA]">
-                    {result.survivalGainRatio.toFixed(2)}x survival
+                    {result.survivalGainRatio.toFixed(2)}x odds (est.)
                   </span>
                 </div>
               </div>
@@ -542,7 +542,7 @@ export default function DiagnosticsPage() {
                   <th className="px-4 py-2.5 font-medium">Naive Nearest</th>
                   <th className="px-4 py-2.5 font-medium">PranaTPL Optimal</th>
                   <th className="px-4 py-2.5 text-right font-medium">Time Saved</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Survival Gain</th>
+                  <th className="px-4 py-2.5 text-right font-medium">Modeled Odds</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#27272A]">
@@ -563,7 +563,7 @@ export default function DiagnosticsPage() {
                         {result.naiveNearest.hospital.shortName}
                       </div>
                       <div className="font-mono-data text-[10px] tabular-nums text-[#71717A]">
-                        T_def {result.naiveNearest.tDefMin.toFixed(1)}m · S{" "}
+                        T_def {result.naiveNearest.tDefMin.toFixed(1)}m · Idx{" "}
                         {(result.naiveNearest.survivalScore * 100).toFixed(1)}%
                       </div>
                     </td>
@@ -572,7 +572,7 @@ export default function DiagnosticsPage() {
                         {result.optimal.hospital.shortName}
                       </div>
                       <div className="font-mono-data text-[10px] tabular-nums text-[#71717A]">
-                        T_def {result.optimal.tDefMin.toFixed(1)}m · S{" "}
+                        T_def {result.optimal.tDefMin.toFixed(1)}m · Idx{" "}
                         {(result.optimal.survivalScore * 100).toFixed(1)}%
                       </div>
                     </td>

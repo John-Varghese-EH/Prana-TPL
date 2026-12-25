@@ -11,7 +11,11 @@ import {
   useMap,
 } from "react-leaflet";
 import { useTheme } from "@/components/controls/ThemeProvider";
-import type { EvaluatedHospital, OsrmRouteResult } from "@/lib/types/domain";
+import type {
+  EvaluatedHospital,
+  OsrmRouteResult,
+  PickupLegResult,
+} from "@/lib/types/domain";
 
 interface NH16MapProps {
   crashLat: number;
@@ -21,6 +25,7 @@ interface NH16MapProps {
   optimalId: string;
   naiveRoute: OsrmRouteResult | null;
   optimalRoute: OsrmRouteResult | null;
+  pickupLeg?: PickupLegResult | null;
 }
 
 function MapViewportSync({
@@ -28,21 +33,31 @@ function MapViewportSync({
   crashLon,
   optimalLat,
   optimalLon,
+  pickupLat,
+  pickupLon,
 }: {
   crashLat: number;
   crashLon: number;
   optimalLat: number;
   optimalLon: number;
+  pickupLat?: number;
+  pickupLon?: number;
 }) {
   const map = useMap();
 
   useEffect(() => {
+    const lats = [crashLat, optimalLat];
+    const lons = [crashLon, optimalLon];
+    if (pickupLat !== undefined && pickupLon !== undefined) {
+      lats.push(pickupLat);
+      lons.push(pickupLon);
+    }
     const bounds: [[number, number], [number, number]] = [
-      [Math.min(crashLat, optimalLat) - 0.03, Math.min(crashLon, optimalLon) - 0.03],
-      [Math.max(crashLat, optimalLat) + 0.03, Math.max(crashLon, optimalLon) + 0.03],
+      [Math.min(...lats) - 0.03, Math.min(...lons) - 0.03],
+      [Math.max(...lats) + 0.03, Math.max(...lons) + 0.03],
     ];
     map.fitBounds(bounds, { padding: [44, 44], maxZoom: 13 });
-  }, [map, crashLat, crashLon, optimalLat, optimalLon]);
+  }, [map, crashLat, crashLon, optimalLat, optimalLon, pickupLat, pickupLon]);
 
   return null;
 }
@@ -55,6 +70,7 @@ export default function NH16Map({
   optimalId,
   naiveRoute,
   optimalRoute,
+  pickupLeg = null,
 }: NH16MapProps) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
@@ -133,7 +149,62 @@ export default function NH16Map({
             crashLon={crashLon}
             optimalLat={optimalEntry.hospital.lat}
             optimalLon={optimalEntry.hospital.lon}
+            pickupLat={pickupLeg?.base.lat}
+            pickupLon={pickupLeg?.base.lon}
           />
+        )}
+
+        {/* Simulated 108 Ambulance Pickup Leg (Dashed Emerald) */}
+        {pickupLeg && (
+          <>
+            <Polyline
+              positions={[
+                [pickupLeg.base.lat, pickupLeg.base.lon],
+                [crashLat, crashLon],
+              ]}
+              pathOptions={{
+                color: "#10B981",
+                weight: 3,
+                opacity: 0.9,
+                dashArray: "4 6",
+              }}
+            />
+            <CircleMarker
+              center={[pickupLeg.base.lat, pickupLeg.base.lon]}
+              radius={7}
+              pathOptions={{
+                color: "#FAFAFA",
+                weight: 2,
+                fillColor: "#10B981",
+                fillOpacity: 1,
+              }}
+            >
+              <Tooltip direction="left" offset={[-8, 0]} permanent>
+                <div className="leading-tight">
+                  <div className="font-mono-data text-[9px] font-semibold tracking-[0.04em] text-[#10B981]">
+                    108 BASE (SIM)
+                  </div>
+                  <div className="font-mono-data text-[9px] tabular-nums text-[#A1A1AA]">
+                    t_pickup {pickupLeg.effectivePickupMin.toFixed(1)}m
+                  </div>
+                </div>
+              </Tooltip>
+              <Popup>
+                <div className="min-w-[190px] space-y-1 text-xs">
+                  <div className="font-semibold text-[#FAFAFA]">
+                    {pickupLeg.base.label}
+                  </div>
+                  <div className="font-mono-data text-[10px] tabular-nums text-[#A1A1AA]">
+                    {pickupLeg.distanceKm.toFixed(1)} km · t_pickup{" "}
+                    {pickupLeg.effectivePickupMin.toFixed(1)} min
+                  </div>
+                  <div className="text-[10px] text-[#71717A]">
+                    Simulated staging post ({pickupLeg.base.ambulanceType === "TYPE_D_ALS" ? "Type D ALS" : "Type C BLS"}). Production replaces this pin with live AIS-140 GPS.
+                  </div>
+                </div>
+              </Popup>
+            </CircleMarker>
+          </>
         )}
 
         {/* Naive Nearest Route (Dashed Amber) */}
@@ -235,7 +306,7 @@ export default function NH16Map({
                       ER {hospital.liveStatus.status}
                     </span>
                     <span className="rounded border border-[#27272A] bg-[#18181B] px-1.5 py-0.5 text-[#FAFAFA]">
-                      S {(entry.survivalScore * 100).toFixed(1)}%
+                      Idx {(entry.survivalScore * 100).toFixed(1)}%
                     </span>
                     <span className="rounded border border-[#27272A] bg-[#18181B] px-1.5 py-0.5 text-[#FAFAFA]">
                       T_def {entry.tDefMin.toFixed(1)}m
@@ -270,6 +341,12 @@ export default function NH16Map({
 
       {/* Dark Glass Legend Overlay */}
       <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3 rounded-md border border-[#27272A] bg-[#09090B]/90 px-3 py-1.5 text-[10px] font-medium text-[#FAFAFA] backdrop-blur-md">
+        {pickupLeg && (
+          <span className="inline-flex items-center gap-1.5 text-[#10B981]">
+            <span className="h-0 w-3.5 border-t border-dashed border-[#10B981]" />
+            108 Pickup (SIM)
+          </span>
+        )}
         <span className="inline-flex items-center gap-1.5">
           <span className="h-[2px] w-3.5 bg-[#3B82F6]" />
           Optimal ({optimalRoute?.source === "OSRM_LIVE" ? "OSRM" : "Fallback"})

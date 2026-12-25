@@ -1,11 +1,14 @@
+import { SIMULATED_AMBULANCE_BASES } from "@/lib/data/nh16Hospitals";
 import {
   estimateBaseDriveMinutes,
   estimateRoadDistanceKm,
 } from "@/lib/routing/haversine";
 import type {
+  AmbulanceBase,
   AmbulanceType,
   EvaluatedHospital,
   MergedHospital,
+  PickupLegResult,
   RoutingEnvironment,
   SurvivalRoutingResult,
   TraumaProfileKey,
@@ -133,6 +136,52 @@ export interface DriveOverride {
   source: "OSRM_LIVE" | "HAVERSINE_FALLBACK";
 }
 
+export interface SurvivalRoutingOptions {
+  /** Optional simulated or live 108 ambulance-to-scene travel time (minutes). */
+  pickupMin?: number;
+}
+
+export function findNearestAmbulanceBase(
+  crashLat: number,
+  crashLon: number,
+  requiredType: AmbulanceType,
+  environment: RoutingEnvironment,
+  bases: AmbulanceBase[] = SIMULATED_AMBULANCE_BASES
+): PickupLegResult {
+  if (bases.length === 0) {
+    throw new Error("No ambulance staging bases configured");
+  }
+
+  const multipliers = getEnvironmentMultipliers(environment);
+  const candidates = bases.map((base) => {
+    const distanceKm = estimateRoadDistanceKm(
+      base.lat,
+      base.lon,
+      crashLat,
+      crashLon
+    );
+    const baseDriveMin = estimateBaseDriveMinutes(distanceKm);
+    const effectivePickupMin =
+      baseDriveMin * multipliers.alphaWeather * multipliers.alphaNight;
+    return {
+      base,
+      distanceKm,
+      baseDriveMin,
+      effectivePickupMin,
+      tierMatched: base.ambulanceType === requiredType,
+    };
+  });
+
+  const matching = candidates
+    .filter((c) => c.tierMatched)
+    .sort((a, b) => a.effectivePickupMin - b.effectivePickupMin);
+  if (matching.length > 0) {
+    return matching[0]!;
+  }
+
+  return candidates.sort((a, b) => a.effectivePickupMin - b.effectivePickupMin)[0]!;
+}
+
 export function computeSurvivalScore(
   tDefMin: number,
   tplScore: number,
@@ -150,11 +199,15 @@ export function calculateSurvivalRouting(
   triage: TriagePayload,
   hospitals: MergedHospital[],
   environment: RoutingEnvironment,
-  driveOverrides?: Record<string, DriveOverride>
+  driveOverrides?: Record<string, DriveOverride>,
+  options?: SurvivalRoutingOptions
 ): SurvivalRoutingResult {
   const profile = classifyTraumaProfile(triage);
   const multipliers = getEnvironmentMultipliers(environment);
   const ambulance = determineAis125Ambulance(triage);
+  const rawPickup = options?.pickupMin ?? 0;
+  const pickupMin =
+    Number.isFinite(rawPickup) && rawPickup > 0 ? rawPickup : 0;
 
   const evaluated: EvaluatedHospital[] = hospitals.map((hospital) => {
     const override = driveOverrides?.[hospital.id];
@@ -209,7 +262,8 @@ export function calculateSurvivalRouting(
         : 1.0;
 
     const isHeartbeatStale = Boolean(hospital.isHeartbeatStale ?? hospital.isStale);
-    const tDefMin = effectiveDriveMin + totalQueueMin + transferPenaltyMin;
+    const tDefMin =
+      pickupMin + effectiveDriveMin + totalQueueMin + transferPenaltyMin;
     const baseScore = computeSurvivalScore(
       tDefMin,
       hospital.tplScore,
@@ -277,6 +331,7 @@ export function calculateSurvivalRouting(
     ambulanceReason: ambulance.reason,
     dispatchMfrTag,
     excludedAmbulanceNote: AIS125_EXCLUDED_NOTE,
+    pickupMin,
     rankedHospitals: bySurvival,
     naiveNearest,
     optimal,

@@ -31,7 +31,7 @@ import type { HospitalLiveStatus, IncidentRecord } from "@/lib/types/domain";
 
 export default function HospitalPage() {
   const [selectedHospitalId, setSelectedHospitalId] = useState(
-    "aiims-bhubaneswar"
+    NH16_HOSPITALS[0]?.id ?? ""
   );
   const [comboOpen, setComboOpen] = useState(false);
   const [facilityQuery, setFacilityQuery] = useState("");
