@@ -88,7 +88,7 @@ export function LiveWorkspacePreview() {
   const scenario =
     SCENARIO_PRESETS.find((s) => s.key === scenarioKey) ?? SCENARIO_PRESETS[0]!;
 
-  const hospitals = useMemo(() => mergeAllHospitals({}, 1766658000000), []);
+  const hospitals = useMemo(() => mergeAllHospitals({}), []);
 
   const routing = useMemo(
     () =>
@@ -110,10 +110,9 @@ export function LiveWorkspacePreview() {
         incidentId: 0x0160a4f2,
         lat: NH16_DEFAULT_CRASH_PIN.lat,
         lon: NH16_DEFAULT_CRASH_PIN.lon,
-        timestampSec: 1766658000,
-        peakImpactG10: 140,
-        deltaVKmh: 62,
-        tiltDeg: 74,
+        peakImpactG10: null,
+        deltaVKmh: null,
+        tiltDeg: null,
         classifierConfidence: 255,
         triage: scenario.triage,
         reporterHashBytes: deriveCompactReporterHash("landing-preview"),

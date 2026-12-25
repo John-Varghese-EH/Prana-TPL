@@ -1,6 +1,6 @@
 import type { HospitalFacility, HospitalLiveStatus, MergedHospital } from "@/lib/types/domain";
 
-export const STALE_HEARTBEAT_THRESHOLD_MS = 4 * 3600 * 1000; // 4 hours
+export const STALE_HEARTBEAT_THRESHOLD_MS = 30 * 60 * 1000; // 30 minutes
 
 export const NH16_DEFAULT_CRASH_PIN = {
   label: "NH-16 Khordha Bypass Pin",
@@ -199,6 +199,7 @@ export function mergeHospitalWithStatus(
     ...hospital,
     liveStatus,
     isStale,
+    isHeartbeatStale: isStale,
   };
 }
 

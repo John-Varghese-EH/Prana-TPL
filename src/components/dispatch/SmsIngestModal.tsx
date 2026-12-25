@@ -31,9 +31,9 @@ interface DecodeResponse {
     lat: number;
     lon: number;
     timestampSec: number;
-    peakImpactG10: number;
-    deltaVKmh: number;
-    tiltDeg: number;
+    peakImpactG10: number | null;
+    deltaVKmh: number | null;
+    tiltDeg: number | null;
     classifierConfidence: number;
     triage: TriagePayload;
     rahVeerOptIn: boolean;
@@ -53,9 +53,9 @@ export function SmsIngestModal({ open, onClose, onIngest }: SmsIngestModalProps)
       lat: NH16_DEFAULT_CRASH_PIN.lat,
       lon: NH16_DEFAULT_CRASH_PIN.lon,
       timestampSec: Math.floor(Date.now() / 1000),
-      peakImpactG10: 142,
-      deltaVKmh: 62,
-      tiltDeg: 78,
+      peakImpactG10: null,
+      deltaVKmh: null,
+      tiltDeg: null,
       classifierConfidence: 255,
       triage: {
         avpu: 3,

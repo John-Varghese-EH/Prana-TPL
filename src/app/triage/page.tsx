@@ -70,7 +70,9 @@ export default function TriagePage() {
   const [rahVeerOptIn, setRahVeerOptIn] = useState(true);
 
   const [incidentNumericId, setIncidentNumericId] = useState<number>(0x01604821);
-  const [packetTsSec, setPacketTsSec] = useState<number>(1766658000);
+  const [packetTsSec, setPacketTsSec] = useState<number>(() =>
+    Math.floor(Date.now() / 1000)
+  );
   const [submitting, setSubmitting] = useState(false);
   const [submittedRecord, setSubmittedRecord] = useState<IncidentRecord | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -136,9 +138,9 @@ export default function TriagePage() {
       lat,
       lon,
       timestampSec: packetTsSec,
-      peakImpactG10: 120,
-      deltaVKmh: 54,
-      tiltDeg: 72,
+      peakImpactG10: null,
+      deltaVKmh: null,
+      tiltDeg: null,
       classifierConfidence: 255,
       triage,
       reporterHashBytes: hashBytes,
@@ -170,9 +172,9 @@ export default function TriagePage() {
         lat,
         lon,
         gpsAccuracyM: gpsAccuracy ?? undefined,
-        peakImpactG10: 120,
-        deltaVKmh: 54,
-        tiltDeg: 72,
+        peakImpactG10: null,
+        deltaVKmh: null,
+        tiltDeg: null,
         classifierConfidence: 255,
         triage,
         rawSms: livePacket.rawSms,

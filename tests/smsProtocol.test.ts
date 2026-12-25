@@ -11,6 +11,7 @@ import {
   PRANA_SMS_TOTAL_LENGTH,
   packTriageBitmask,
   SmsProtocolError,
+  UNMEASURED_SENTINEL,
   unpackTriageBitmask,
 } from "@/lib/codec/smsProtocol";
 import type { TriagePayload } from "@/lib/types/domain";
@@ -41,13 +42,13 @@ describe("31-Byte / 51-Character PranaTPL SMS Protocol", () => {
     expect(unpacked).toEqual(sampleTriage);
   });
 
-  it("encodes exact 51-character GSM-7 packet fitting in 1 segment", () => {
+  it("defaults to live UTC timestamp within 5s and encodes manual kinematics as 0xFF", () => {
+    const beforeSec = Math.floor(Date.now() / 1000);
     const sms = encodePranaSms({
       incidentId: 0x0a1b2c3d,
       lat: 20.172,
       lon: 85.689,
-      timestampSec: 1766658000,
-      peakImpactG10: 145,
+      peakImpactG10: 145, // must be ignored and written as 0xFF for conf = 255
       deltaVKmh: 68,
       tiltDeg: 78,
       classifierConfidence: 255,
@@ -55,6 +56,7 @@ describe("31-Byte / 51-Character PranaTPL SMS Protocol", () => {
       reporterHashBytes: deriveCompactReporterHash("unit-test-seed"),
       rahVeerOptIn: true,
     });
+    const afterSec = Math.floor(Date.now() / 1000);
 
     expect(sms.startsWith(PRANA_SMS_PREFIX)).toBe(true);
     expect(sms.length).toBe(PRANA_SMS_TOTAL_LENGTH);
@@ -66,14 +68,63 @@ describe("31-Byte / 51-Character PranaTPL SMS Protocol", () => {
     expect(decoded.packet.incidentId).toBe(0x0a1b2c3d);
     expect(decoded.packet.lat).toBeCloseTo(20.172, 6);
     expect(decoded.packet.lon).toBeCloseTo(85.689, 6);
-    expect(decoded.packet.timestampSec).toBe(1766658000);
-    expect(decoded.packet.peakImpactG10).toBe(145);
-    expect(decoded.packet.deltaVKmh).toBe(68);
-    expect(decoded.packet.tiltDeg).toBe(78);
+    expect(decoded.packet.timestampSec).toBeGreaterThanOrEqual(beforeSec - 5);
+    expect(decoded.packet.timestampSec).toBeLessThanOrEqual(afterSec + 5);
+    expect(decoded.isStaleEpoch).toBe(false);
+    expect(decoded.bytes[17]).toBe(UNMEASURED_SENTINEL);
+    expect(decoded.bytes[18]).toBe(UNMEASURED_SENTINEL);
+    expect(decoded.bytes[19]).toBe(UNMEASURED_SENTINEL);
+    expect(decoded.packet.peakImpactG10).toBeNull();
+    expect(decoded.packet.deltaVKmh).toBeNull();
+    expect(decoded.packet.tiltDeg).toBeNull();
+    expect(decoded.telemetrySource).toBe("HUMAN_MANUAL");
     expect(decoded.packet.classifierConfidence).toBe(255);
     expect(decoded.packet.triage).toEqual(sampleTriage);
     expect(decoded.packet.rahVeerOptIn).toBe(true);
     expect(decoded.packetCrc16).toBe(decoded.computedCrc16);
+  });
+
+  it("preserves measured IMU sensor telemetry when confidence < 255", () => {
+    const sms = encodePranaSms({
+      incidentId: 0x0b2c3d4e,
+      lat: 20.172,
+      lon: 85.689,
+      peakImpactG10: 145,
+      deltaVKmh: 68,
+      tiltDeg: 78,
+      classifierConfidence: 180,
+      triage: sampleTriage,
+      reporterHashBytes: deriveCompactReporterHash("imu-sensor-test"),
+      rahVeerOptIn: false,
+    });
+
+    const decoded = decodePranaSms(sms);
+    expect(decoded.telemetrySource).toBe("IMU_SENSOR");
+    expect(decoded.packet.peakImpactG10).toBe(145);
+    expect(decoded.packet.deltaVKmh).toBe(68);
+    expect(decoded.packet.tiltDeg).toBe(78);
+    expect(decoded.isStaleEpoch).toBe(false);
+  });
+
+  it("flags stale timestamps older than 24 hours with isStaleEpoch = true", () => {
+    const staleTs = Math.floor(Date.now() / 1000) - 90000;
+    const sms = encodePranaSms({
+      incidentId: 123456,
+      lat: 20.172,
+      lon: 85.689,
+      timestampSec: staleTs,
+      peakImpactG10: null,
+      deltaVKmh: null,
+      tiltDeg: null,
+      classifierConfidence: 255,
+      triage: sampleTriage,
+      reporterHashBytes: deriveCompactReporterHash("stale-test"),
+      rahVeerOptIn: true,
+    });
+
+    const decoded = decodePranaSms(sms);
+    expect(decoded.packet.timestampSec).toBe(staleTs);
+    expect(decoded.isStaleEpoch).toBe(true);
   });
 
   it("rejects single-character corruption with ChecksumMismatchError", () => {
@@ -81,10 +132,9 @@ describe("31-Byte / 51-Character PranaTPL SMS Protocol", () => {
       incidentId: 424242,
       lat: 20.2314,
       lon: 85.7751,
-      timestampSec: 1766659000,
-      peakImpactG10: 90,
-      deltaVKmh: 45,
-      tiltDeg: 55,
+      peakImpactG10: null,
+      deltaVKmh: null,
+      tiltDeg: null,
       classifierConfidence: 255,
       triage: sampleTriage,
       reporterHashBytes: deriveCompactReporterHash("corrupt-test"),

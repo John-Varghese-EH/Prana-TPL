@@ -15,6 +15,8 @@ export const PRANA_BASE64_LENGTH = 44;
 export const PRANA_SMS_TOTAL_LENGTH = 51; // 7 prefix + 44 base64
 export const GSM7_SINGLE_SEGMENT_LIMIT = 160;
 export const PROTOCOL_VERSION_V1 = 0x01;
+export const UNMEASURED_SENTINEL = 0xff;
+export const STALE_EPOCH_SECONDS = 86400; // 24 hours
 
 export class SmsProtocolError extends Error {
   constructor(message: string) {
@@ -166,7 +168,13 @@ export function bytesToHex(bytes: Uint8Array): string {
     .join("");
 }
 
-export function encodePranaSms(input: Omit<PranaSmsPacket, "version" | "crc16" | "flags"> & { version?: number; flags?: number }): string {
+export function encodePranaSms(
+  input: Omit<PranaSmsPacket, "version" | "crc16" | "flags" | "timestampSec"> & {
+    version?: number;
+    flags?: number;
+    timestampSec?: number;
+  }
+): string {
   const buffer = new ArrayBuffer(PRANA_PACKET_BYTES);
   const view = new DataView(buffer);
   const bytes = new Uint8Array(buffer);
@@ -175,12 +183,23 @@ export function encodePranaSms(input: Omit<PranaSmsPacket, "version" | "crc16" |
   const incidentId = input.incidentId >>> 0;
   const latInt = clampInt(Math.round(input.lat * 1e7), -900000000, 900000000);
   const lonInt = clampInt(Math.round(input.lon * 1e7), -1800000000, 1800000000);
-  const ts = input.timestampSec >>> 0;
+  const ts = (input.timestampSec ?? Math.floor(Date.now() / 1000)) >>> 0;
 
-  const peakG10 = clampInt(input.peakImpactG10, 0, 255);
-  const deltaV = clampInt(input.deltaVKmh, 0, 255);
-  const tilt = clampInt(input.tiltDeg, 0, 180);
   const conf = clampInt(input.classifierConfidence, 0, 255);
+  // Manual human bystander input has no IMU: encode kinematics strictly as 0xFF.
+  const isManual = conf === UNMEASURED_SENTINEL;
+  const peakG10 =
+    isManual || input.peakImpactG10 === null
+      ? UNMEASURED_SENTINEL
+      : clampInt(input.peakImpactG10, 0, 254);
+  const deltaV =
+    isManual || input.deltaVKmh === null
+      ? UNMEASURED_SENTINEL
+      : clampInt(input.deltaVKmh, 0, 254);
+  const tilt =
+    isManual || input.tiltDeg === null
+      ? UNMEASURED_SENTINEL
+      : clampInt(input.tiltDeg, 0, 180);
 
   const bitmask = packTriageBitmask(input.triage);
   const flags = ((input.flags ?? 0) & 0xfe) | (input.rahVeerOptIn ? 0x01 : 0x00);
@@ -252,10 +271,22 @@ export function decodePranaSms(rawInput: string): DecodedSmsResult {
   const lat = view.getInt32(5, false) / 1e7;
   const lon = view.getInt32(9, false) / 1e7;
   const timestampSec = view.getUint32(13, false);
-  const peakImpactG10 = view.getUint8(17);
-  const deltaVKmh = view.getUint8(18);
-  const tiltDeg = view.getUint8(19);
+  const rawPeakG10 = view.getUint8(17);
+  const rawDeltaV = view.getUint8(18);
+  const rawTilt = view.getUint8(19);
   const classifierConfidence = view.getUint8(20);
+  const peakImpactG10 = rawPeakG10 === UNMEASURED_SENTINEL ? null : rawPeakG10;
+  const deltaVKmh = rawDeltaV === UNMEASURED_SENTINEL ? null : rawDeltaV;
+  const tiltDeg = rawTilt === UNMEASURED_SENTINEL ? null : rawTilt;
+  const isStaleEpoch =
+    Math.abs(Math.floor(Date.now() / 1000) - timestampSec) > STALE_EPOCH_SECONDS;
+  const telemetrySource =
+    classifierConfidence === UNMEASURED_SENTINEL ||
+    (rawPeakG10 === UNMEASURED_SENTINEL &&
+      rawDeltaV === UNMEASURED_SENTINEL &&
+      rawTilt === UNMEASURED_SENTINEL)
+      ? "HUMAN_MANUAL"
+      : "IMU_SENSOR";
   const bitmask = view.getUint16(21, false);
   const reporterHashBytes = bytes.slice(23, 28);
   const flags = view.getUint8(28);
@@ -286,6 +317,8 @@ export function decodePranaSms(rawInput: string): DecodedSmsResult {
     bitmask,
     bitmaskHex: `0x${bitmask.toString(16).toUpperCase().padStart(4, "0")}`,
     bytes: Array.from(bytes),
+    isStaleEpoch,
+    telemetrySource,
   };
 }
 

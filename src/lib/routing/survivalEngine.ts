@@ -18,6 +18,7 @@ export interface LogisticProfileConfig {
   k: number;
   tau: number;
   beta: number;
+  tplRequired: number;
   transferPenaltyMin: number;
   requiredCapabilities: string[];
 }
@@ -29,6 +30,7 @@ export const LOGISTIC_PROFILES: Record<TraumaProfileKey, LogisticProfileConfig> 
     k: 0.065,
     tau: 60,
     beta: 0.15,
+    tplRequired: 0.95,
     transferPenaltyMin: 75,
     requiredCapabilities: ["24x7 CT", "Neurosurgery"],
   },
@@ -38,6 +40,7 @@ export const LOGISTIC_PROFILES: Record<TraumaProfileKey, LogisticProfileConfig> 
     k: 0.08,
     tau: 45,
     beta: 0.20,
+    tplRequired: 0.60,
     transferPenaltyMin: 60,
     requiredCapabilities: ["Blood Bank"],
   },
@@ -47,17 +50,24 @@ export const LOGISTIC_PROFILES: Record<TraumaProfileKey, LogisticProfileConfig> 
     k: 0.03,
     tau: 90,
     beta: 0.50,
+    tplRequired: 0.54,
     transferPenaltyMin: 0,
     requiredCapabilities: ["Basic Stabilization"],
   },
 };
+
+export const LEVEL1_OVERTRIAGE_TPL_THRESHOLD = 0.85;
+export const LEVEL1_OVERTRIAGE_GAMMA = 0.85;
+export const AIS125_EXCLUDED_NOTE =
+  "TYPE_B_PTV (Patient Transport Vehicle) excluded from acute trauma dispatch";
 
 export function classifyTraumaProfile(triage: TriagePayload): LogisticProfileConfig {
   const isSevereHeadOrNeuro =
     triage.headInjury === 2 ||
     triage.avpu === 2 ||
     triage.avpu === 3 ||
-    triage.unconscious;
+    triage.unconscious ||
+    triage.airwayCompromise;
 
   if (isSevereHeadOrNeuro) {
     return LOGISTIC_PROFILES.HEAD_NEURO;
@@ -126,11 +136,12 @@ export interface DriveOverride {
 export function computeSurvivalScore(
   tDefMin: number,
   tplScore: number,
-  profile: LogisticProfileConfig
+  profile: LogisticProfileConfig,
+  gammaOvertriage: number = 1.0
 ): number {
-  const timeTerm = 1 / (1 + Math.exp(profile.k * (tDefMin - profile.tau)));
-  const capTerm = profile.beta + (1 - profile.beta) * tplScore;
-  return timeTerm * capTerm;
+  const effectiveTplRatio = Math.min(1, tplScore / profile.tplRequired);
+  const timeFactor = 1 / (1 + Math.exp(profile.k * (tDefMin - profile.tau)));
+  return timeFactor * (profile.beta + (1 - profile.beta) * effectiveTplRatio) * gammaOvertriage;
 }
 
 export function calculateSurvivalRouting(
@@ -160,9 +171,9 @@ export function calculateSurvivalRouting(
     const queueBaseMin = hospital.baseQueueMin;
     const statusPenaltyMin =
       hospital.liveStatus.status === "RED"
-        ? 35
+        ? 45
         : hospital.liveStatus.status === "AMBER"
-        ? 12
+        ? 15
         : 0;
     const pmRahatAdminPenaltyMin = hospital.pmRahatEmpaneled ? 0 : 15;
     const totalQueueMin = queueBaseMin + statusPenaltyMin + pmRahatAdminPenaltyMin;
@@ -190,8 +201,23 @@ export function calculateSurvivalRouting(
       }
     }
 
+    const effectiveTplRatio = Math.min(1, hospital.tplScore / profile.tplRequired);
+    const gammaOvertriage =
+      profile.key === "MODERATE" &&
+      hospital.tplScore >= LEVEL1_OVERTRIAGE_TPL_THRESHOLD
+        ? LEVEL1_OVERTRIAGE_GAMMA
+        : 1.0;
+
+    const isHeartbeatStale = Boolean(hospital.isHeartbeatStale ?? hospital.isStale);
     const tDefMin = effectiveDriveMin + totalQueueMin + transferPenaltyMin;
-    const survivalScore = computeSurvivalScore(tDefMin, hospital.tplScore, profile);
+    const baseScore = computeSurvivalScore(
+      tDefMin,
+      hospital.tplScore,
+      profile,
+      gammaOvertriage
+    );
+    // Dampen confidence slightly when heartbeat is stale (>30 min) without dropping facility.
+    const survivalScore = isHeartbeatStale ? baseScore * 0.96 : baseScore;
 
     return {
       hospital,
@@ -205,6 +231,9 @@ export function calculateSurvivalRouting(
       transferPenaltyMin,
       tDefMin,
       survivalScore,
+      effectiveTplRatio,
+      gammaOvertriage,
+      isHeartbeatStale,
       capabilityMatch,
       mismatchReason,
       routeSource,
@@ -226,6 +255,10 @@ export function calculateSurvivalRouting(
       ? optimal.survivalScore / naiveNearest.survivalScore
       : 1;
   const survivalDeltaPts = (optimal.survivalScore - naiveNearest.survivalScore) * 100;
+  const dispatchMfrTag =
+    optimal.effectiveDriveMin > 20 &&
+    environment.weather === "MONSOON_RAIN" &&
+    triage.bleeding >= 2;
 
   return {
     traumaProfile: profile.key,
@@ -234,6 +267,7 @@ export function calculateSurvivalRouting(
       k: profile.k,
       tau: profile.tau,
       beta: profile.beta,
+      tplRequired: profile.tplRequired,
       requiredCapabilities: profile.requiredCapabilities,
     },
     environment,
@@ -241,6 +275,8 @@ export function calculateSurvivalRouting(
     ambulanceType: ambulance.type,
     ambulanceLabel: ambulance.label,
     ambulanceReason: ambulance.reason,
+    dispatchMfrTag,
+    excludedAmbulanceNote: AIS125_EXCLUDED_NOTE,
     rankedHospitals: bySurvival,
     naiveNearest,
     optimal,

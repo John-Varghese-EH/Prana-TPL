@@ -5,10 +5,10 @@ import { calculateSurvivalRouting } from "@/lib/routing/survivalEngine";
 import type { TriagePayload } from "@/lib/types/domain";
 
 describe("NH-16 Survival Optimization & AIS-125 Routing Engine", () => {
-  const baseTime = 1766658000000;
-  const hospitals = mergeAllHospitals({}, baseTime);
+  const nowMs = Date.now();
+  const hospitals = mergeAllHospitals({}, nowMs);
 
-  it("routes Severe Head Trauma from NH-16 Khordha Bypass to Level 1 Neuro/CT center and assigns Type D ALS", () => {
+  it("routes Severe Head Trauma under Rain+Night to AIIMS Bhubaneswar and assigns Type D ALS", () => {
     const headTrauma: TriagePayload = {
       avpu: 3,
       airwayCompromise: true,
@@ -39,7 +39,7 @@ describe("NH-16 Survival Optimization & AIS-125 Routing Engine", () => {
     expect(result.survivalGainRatio).toBeGreaterThan(2);
   });
 
-  it("applies 60-minute transfer penalty to facilities lacking blood bank for active hemorrhage", () => {
+  it("routes Active Hemorrhage under Rain+Night to DHH Khordha (anti-overtriage + blood bank)", () => {
     const hemorrhage: TriagePayload = {
       avpu: 1,
       airwayCompromise: false,
@@ -57,18 +57,20 @@ describe("NH-16 Survival Optimization & AIS-125 Routing Engine", () => {
       NH16_DEFAULT_CRASH_PIN.lon,
       hemorrhage,
       hospitals,
-      { weather: "CLEAR", timeOfDay: "DAY" }
+      { weather: "MONSOON_RAIN", timeOfDay: "NIGHT" }
     );
 
     expect(result.traumaProfile).toBe("HEMORRHAGE");
     expect(result.ambulanceType).toBe("TYPE_D_ALS");
     expect(result.naiveNearest.hospital.id).toBe("chc-jatni");
     expect(result.naiveNearest.transferPenaltyMin).toBe(60);
+    expect(result.optimal.hospital.id).toBe("dhh-khordha");
     expect(result.optimal.hospital.liveStatus.bloodBankReady).toBe(true);
+    expect(result.optimal.hospital.pmRahatEmpaneled).toBe(true);
     expect(result.optimal.transferPenaltyMin).toBe(0);
   });
 
-  it("assigns Type C BLS for moderate trauma and balances load without tertiary penalty", () => {
+  it("routes Moderate Limb Fracture under Rain+Night to DHH Khordha and assigns Type C BLS", () => {
     const moderate: TriagePayload = {
       avpu: 0,
       airwayCompromise: false,
@@ -91,8 +93,10 @@ describe("NH-16 Survival Optimization & AIS-125 Routing Engine", () => {
 
     expect(result.traumaProfile).toBe("MODERATE");
     expect(result.ambulanceType).toBe("TYPE_C_BLS");
+    expect(result.optimal.hospital.id).toBe("dhh-khordha");
     expect(result.rankedHospitals.every((h) => h.transferPenaltyMin === 0)).toBe(true);
     expect(result.optimal.hospital.pmRahatEmpaneled).toBe(true);
+    expect(result.excludedAmbulanceNote).toContain("TYPE_B_PTV");
   });
 
   it("re-routes away from AIIMS Bhubaneswar when its live ER status turns RED or CT fails", () => {
@@ -103,10 +107,10 @@ describe("NH-16 Survival Optimization & AIS-125 Routing Engine", () => {
         ctOperational: false,
         bloodBankReady: true,
         availableTraumaBeds: 0,
-        lastHeartbeatAt: baseTime,
+        lastHeartbeatAt: nowMs,
       },
     };
-    const degradedHospitals = mergeAllHospitals(liveMap, baseTime);
+    const degradedHospitals = mergeAllHospitals(liveMap, nowMs);
 
     const headTrauma: TriagePayload = {
       avpu: 3,
@@ -131,6 +135,23 @@ describe("NH-16 Survival Optimization & AIS-125 Routing Engine", () => {
     expect(result.optimal.hospital.id).not.toBe("aiims-bhubaneswar");
     expect(result.optimal.hospital.liveStatus.ctOperational).toBe(true);
     expect(result.optimal.hospital.hasNeurosurgery).toBe(true);
+  });
+
+  it("flags heartbeats older than 30 minutes as stale", () => {
+    const staleMap = {
+      "dhh-khordha": {
+        hospitalId: "dhh-khordha",
+        status: "GREEN" as const,
+        ctOperational: false,
+        bloodBankReady: true,
+        availableTraumaBeds: 6,
+        lastHeartbeatAt: nowMs - 35 * 60 * 1000,
+      },
+    };
+    const merged = mergeAllHospitals(staleMap, nowMs);
+    const dhh = merged.find((h) => h.id === "dhh-khordha");
+    expect(dhh?.isStale).toBe(true);
+    expect(dhh?.isHeartbeatStale).toBe(true);
   });
 
   it("generates a smooth 15-waypoint quadratic Bezier fallback curve preserving exact endpoints", () => {

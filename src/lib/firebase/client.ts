@@ -16,12 +16,20 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
+const REQUIRED_KEYS: ReadonlyArray<readonly [keyof typeof firebaseConfig, string]> = [
+  ["apiKey", "NEXT_PUBLIC_FIREBASE_API_KEY"],
+  ["projectId", "NEXT_PUBLIC_FIREBASE_PROJECT_ID"],
+  ["appId", "NEXT_PUBLIC_FIREBASE_APP_ID"],
+];
+
+let loggedMissingEnv = false;
+
+export function getMissingFirebaseEnvVars(): string[] {
+  return REQUIRED_KEYS.filter(([k]) => !firebaseConfig[k]).map(([, envName]) => envName);
+}
+
 export function isFirebaseConfigured(): boolean {
-  return Boolean(
-    firebaseConfig.apiKey &&
-      firebaseConfig.projectId &&
-      firebaseConfig.appId
-  );
+  return getMissingFirebaseEnvVars().length === 0;
 }
 
 let cachedApp: FirebaseApp | null = null;
@@ -29,6 +37,12 @@ let cachedDb: Firestore | null = null;
 
 export function getFirebaseClient(): { app: FirebaseApp | null; db: Firestore | null } {
   if (!isFirebaseConfigured()) {
+    if (typeof window !== "undefined" && !loggedMissingEnv) {
+      loggedMissingEnv = true;
+      console.info(
+        `[PranaTPL] Firestore offline (local mode). Missing env vars: ${getMissingFirebaseEnvVars().join(", ")}`
+      );
+    }
     return { app: null, db: null };
   }
 

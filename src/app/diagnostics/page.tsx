@@ -101,10 +101,9 @@ export default function DiagnosticsPage() {
         incidentId: 0x0160a4f2,
         lat: NH16_DEFAULT_CRASH_PIN.lat,
         lon: NH16_DEFAULT_CRASH_PIN.lon,
-        timestampSec: 1766658000,
-        peakImpactG10: 145,
-        deltaVKmh: 64,
-        tiltDeg: 76,
+        peakImpactG10: null,
+        deltaVKmh: null,
+        tiltDeg: null,
         classifierConfidence: 255,
         triage: SCENARIOS[0]!.triage,
         reporterHashBytes: deriveCompactReporterHash("diagnostics-baseline"),
@@ -375,12 +374,23 @@ export default function DiagnosticsPage() {
                     const isHovered = field !== null && hoveredField === field.bytes;
                     const isCrc = idx >= 29;
                     const isBitmask = idx >= 21 && idx <= 22;
+                    const isUnmeasuredKinematics =
+                      idx >= 17 && idx <= 19 && b === 0xff;
+                    const byteTitle = isUnmeasuredKinematics
+                      ? `Byte ${idx}: N/A (Manual Bystander Entry - No IMU)`
+                      : `Byte ${idx}: ${field?.field ?? "Data"}`;
                     return (
                       <span
                         key={idx}
-                        onMouseEnter={() => field && setHoveredField(field.bytes)}
+                        onMouseEnter={() =>
+                          setHoveredField(
+                            isUnmeasuredKinematics
+                              ? "N/A (Manual Bystander Entry - No IMU)"
+                              : field?.bytes ?? null
+                          )
+                        }
                         onMouseLeave={() => setHoveredField(null)}
-                        title={`Byte ${idx}: ${field?.field ?? "Data"}`}
+                        title={byteTitle}
                         className={`cursor-default rounded-[4px] border px-1 py-1 text-center font-mono-data text-[10.5px] tabular-nums transition-colors sm:px-1.5 ${
                           isHovered
                             ? "border-[#FAFAFA] bg-[#FAFAFA] font-semibold text-[#09090B]"

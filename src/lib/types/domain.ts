@@ -9,6 +9,7 @@ export type ErCapacityStatus = "GREEN" | "AMBER" | "RED";
 export type IncidentStatus = "NEW" | "TRIAGED" | "DISPATCHED" | "ARRIVED" | "CLOSED";
 export type TraumaProfileKey = "HEAD_NEURO" | "HEMORRHAGE" | "MODERATE";
 export type AmbulanceType = "TYPE_D_ALS" | "TYPE_C_BLS";
+export type TelemetrySource = "HUMAN_MANUAL" | "IMU_SENSOR";
 export type WeatherCondition = "CLEAR" | "MONSOON_RAIN";
 export type TimeOfDayCondition = "DAY" | "NIGHT";
 
@@ -30,9 +31,9 @@ export interface PranaSmsPacket {
   lat: number; // decimal degrees
   lon: number; // decimal degrees
   timestampSec: number; // UTC Unix seconds
-  peakImpactG10: number; // 0.1g units (0-255)
-  deltaVKmh: number; // km/h (0-255)
-  tiltDeg: number; // degrees (0-180)
+  peakImpactG10: number | null; // 0.1g units (0-254) or null when 0xFF unmeasured
+  deltaVKmh: number | null; // km/h (0-254) or null when 0xFF unmeasured
+  tiltDeg: number | null; // degrees (0-180) or null when 0xFF unmeasured
   classifierConfidence: number; // 0-255 (255 = human bystander verified)
   triage: TriagePayload;
   reporterHashBytes: Uint8Array; // 5 bytes
@@ -51,6 +52,8 @@ export interface DecodedSmsResult {
   bitmask: number;
   bitmaskHex: string;
   bytes: number[];
+  isStaleEpoch: boolean;
+  telemetrySource: TelemetrySource;
 }
 
 export interface HospitalFacility {
@@ -84,7 +87,8 @@ export interface HospitalLiveStatus {
 
 export interface MergedHospital extends HospitalFacility {
   liveStatus: HospitalLiveStatus;
-  isStale: boolean; // true if Date.now() - lastHeartbeatAt > 4 hours
+  isStale: boolean; // true if Date.now() - lastHeartbeatAt > 30 minutes
+  isHeartbeatStale?: boolean;
 }
 
 export interface RoutingEnvironment {
@@ -111,6 +115,9 @@ export interface EvaluatedHospital {
   transferPenaltyMin: number;
   tDefMin: number;
   survivalScore: number;
+  effectiveTplRatio: number;
+  gammaOvertriage: number;
+  isHeartbeatStale: boolean;
   capabilityMatch: boolean;
   mismatchReason: string | null;
   routeSource: "OSRM_LIVE" | "HAVERSINE_FALLBACK";
@@ -123,6 +130,7 @@ export interface SurvivalRoutingResult {
     k: number;
     tau: number;
     beta: number;
+    tplRequired: number;
     requiredCapabilities: string[];
   };
   environment: RoutingEnvironment;
@@ -133,6 +141,8 @@ export interface SurvivalRoutingResult {
   ambulanceType: AmbulanceType;
   ambulanceLabel: string;
   ambulanceReason: string;
+  dispatchMfrTag: boolean;
+  excludedAmbulanceNote: string;
   rankedHospitals: EvaluatedHospital[];
   naiveNearest: EvaluatedHospital;
   optimal: EvaluatedHospital;
@@ -150,9 +160,9 @@ export interface IncidentRecord {
   lat: number;
   lon: number;
   gpsAccuracyM?: number;
-  peakImpactG10: number;
-  deltaVKmh: number;
-  tiltDeg: number;
+  peakImpactG10: number | null;
+  deltaVKmh: number | null;
+  tiltDeg: number | null;
   classifierConfidence: number;
   triage: TriagePayload;
   rawSms: string;

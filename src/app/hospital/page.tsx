@@ -138,9 +138,9 @@ export default function HospitalPage() {
         source: "ONLINE_PWA",
         lat: NH16_DEFAULT_CRASH_PIN.lat,
         lon: NH16_DEFAULT_CRASH_PIN.lon,
-        peakImpactG10: 142,
-        deltaVKmh: 62,
-        tiltDeg: 74,
+        peakImpactG10: null,
+        deltaVKmh: null,
+        tiltDeg: null,
         classifierConfidence: 255,
         triage: {
           avpu: 3,
