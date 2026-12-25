@@ -5,6 +5,7 @@ import {
   AlertCircle,
   Ambulance,
   CheckCircle2,
+  ChevronDown,
   Crosshair,
   MapPin,
   Mic,
@@ -88,6 +89,7 @@ export default function TriagePage() {
   const [submitting, setSubmitting] = useState(false);
   const [submittedRecord, setSubmittedRecord] = useState<IncidentRecord | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [showPacket, setShowPacket] = useState(false);
 
   const strings = TRIAGE_I18N[lang];
   const isOfflineMode = !browserOnline || simulateOffline;
@@ -281,8 +283,8 @@ export default function TriagePage() {
   const isCritical = liveProfile.key === "HEAD_NEURO";
 
   return (
-    <div className="min-h-[100dvh] overflow-x-hidden bg-[#09090B] text-[#FAFAFA]">
-      <TopNav variant="dark" />
+    <div className="min-h-[100dvh] overflow-x-hidden bg-slate-50 text-slate-950 dark:bg-[#09090B] dark:text-[#FAFAFA]">
+      <TopNav />
 
       {/* Sticky Compact Mobile Severity Strip */}
       <div className="sticky top-[52px] z-30 flex h-11 items-center justify-between gap-2 border-b border-slate-200/90 bg-white/95 px-4 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#0E0E11]/95 md:hidden">
@@ -311,9 +313,9 @@ export default function TriagePage() {
         </span>
       </div>
 
-      <main className="mx-auto max-w-7xl px-4 pb-40 pt-5 md:pb-24 md:pt-6">
+      <main className="mx-auto max-w-7xl px-4 pb-36 pt-5 lg:pb-12 lg:pt-6">
         {/* Workstation Header */}
-        <div className="mb-5 flex flex-col gap-3 border-b border-slate-300 pb-4 dark:border-zinc-800 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-6 flex flex-col gap-3 border-b border-slate-200 pb-4 dark:border-white/[0.08] sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-xl font-bold tracking-tight text-slate-950 dark:text-white">
               {strings.appTitle}
@@ -330,18 +332,19 @@ export default function TriagePage() {
               aria-pressed={voiceActive}
               aria-label="Voice Triage (BHASHINI Pipeline Ready)"
               title="Speak symptoms hands-free (BHASHINI-ready)"
-              className={`inline-flex min-h-[48px] items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex h-10 touch-manipulation items-center gap-2 rounded-full border px-4 text-xs font-semibold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 active:scale-[0.98] dark:focus-visible:outline-white ${
                 voiceActive
-                  ? "border-[#DC2626] bg-[#DC2626]/20 text-[#FCA5A5]"
-                  : "border-[#27272A] bg-[#18181B] text-[#FAFAFA] hover:border-[#3F3F46]"
+                  ? "border-red-500/60 bg-red-50 text-red-700 shadow-[0_0_16px_-4px_rgba(220,38,38,0.3)] dark:border-red-500/50 dark:bg-[#190E10] dark:text-[#F87171]"
+                  : "border-slate-300/80 bg-white text-slate-800 shadow-xs hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#141418] dark:text-zinc-200 dark:hover:border-white/[0.16] dark:hover:bg-[#1B1B21]"
               }`}
             >
               {voiceActive ? (
-                <MicOff className="h-4 w-4 text-[#DC2626]" strokeWidth={1.75} />
+                <MicOff aria-hidden="true" className="h-4 w-4 text-red-600 dark:text-[#F87171]" strokeWidth={1.75} />
               ) : (
-                <Mic className="h-4 w-4 text-[#A1A1AA]" strokeWidth={1.75} />
+                <Mic aria-hidden="true" className="h-4 w-4 text-slate-500 dark:text-zinc-400" strokeWidth={1.75} />
               )}
-              <span>{voiceActive ? "Listening..." : "Voice Triage"}</span>
+              <span className="hidden sm:inline">{voiceActive ? "Listening..." : "Voice Input"}</span>
+              <span className="sm:hidden">{voiceActive ? "Stop" : "Voice"}</span>
             </button>
 
             <LanguagePicker
@@ -362,7 +365,7 @@ export default function TriagePage() {
           <div
             role="status"
             aria-live="polite"
-            className="mb-4 rounded-xl border border-[#27272A] bg-[#18181B] px-3.5 py-2 text-xs text-[#D4D4D8]"
+            className="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-700 shadow-xs dark:border-white/[0.08] dark:bg-[#141418] dark:text-zinc-300"
           >
             {voiceStatus}
           </div>
@@ -473,10 +476,10 @@ export default function TriagePage() {
           </div>
 
           {/* Right Column: Sticky Live Telemetry & Dispatch Rail */}
-          <aside className="rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:border-white/[0.07] dark:bg-[#0E0E11] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] lg:sticky lg:top-16">
-            <div className="divide-y divide-slate-200/80 dark:divide-white/[0.06]">
+          <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-white/[0.07] dark:bg-[#0E0E12] lg:sticky lg:top-16">
+            <div className="space-y-5 divide-y divide-slate-200/80 dark:divide-white/[0.06] [&>*:not(:first-child)]:pt-5">
               {/* Severity Classification */}
-              <div className="p-5">
+              <div>
                 <div className="mb-1.5 flex items-center justify-between">
                   <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-zinc-400">
                     Clinical Classification
@@ -512,7 +515,7 @@ export default function TriagePage() {
               </div>
 
               {/* Connectivity / Offline SMS Toggle */}
-              <div className="flex items-center justify-between gap-3 p-5">
+              <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   {isOfflineMode ? (
                     <WifiOff className="h-4 w-4 text-amber-500" strokeWidth={1.75} />
@@ -537,7 +540,7 @@ export default function TriagePage() {
               </div>
 
               {/* GPS Position */}
-              <div className="p-5">
+              <div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <MapPin className="h-3.5 w-3.5 text-slate-500 dark:text-zinc-500" strokeWidth={1.75} />
@@ -579,7 +582,7 @@ export default function TriagePage() {
                     className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-300/80 bg-slate-100/90 px-3 text-xs font-semibold text-slate-800 transition-all duration-150 hover:bg-slate-200/80 active:scale-[0.98] dark:border-white/[0.08] dark:bg-[#141418] dark:text-zinc-200 dark:hover:border-white/[0.16] dark:hover:bg-[#1B1B21]"
                   >
                     <MapPin className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    NH-16 Pin
+                    {strings.pinNh16}
                   </button>
                 </div>
                 {gpsError && (
@@ -591,7 +594,7 @@ export default function TriagePage() {
               </div>
 
               {/* Rah-Veer Opt-in */}
-              <div className="flex items-center justify-between gap-3 p-5">
+              <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-950 dark:text-zinc-100">
                     <ShieldCheck className="h-4 w-4 text-emerald-500" strokeWidth={1.75} />
@@ -609,48 +612,96 @@ export default function TriagePage() {
                 />
               </div>
 
-              {/* Live Packet Preview (single sticky bottom CTA lives below) */}
-              <div className="p-5">
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="mb-1.5 flex flex-wrap items-center justify-between gap-1 font-mono-data text-[10.5px] tabular-nums text-[#A1A1AA]"
-                >
-                  <span>
-                    {PRANA_PACKET_BYTES} bytes | CRC-16: {livePacket.crcHex}
-                  </span>
-                  <span className="text-[#10B981]">
-                    {livePacket.rawSms.length} / {GSM7_SINGLE_SEGMENT_LIMIT} chars (GSM-7) -{" "}
-                    {Math.max(0, GSM7_SINGLE_SEGMENT_LIMIT - livePacket.rawSms.length)} chars free
-                  </span>
-                </div>
-                <div className="truncate rounded-xl border border-[#27272A] bg-[#09090B] px-3.5 py-2.5 font-mono-data text-[11px] text-[#D4D4D8]">
-                  {livePacket.rawSms}
+              {/* Collapsible Packet Row & Desktop Primary CTA */}
+              <div className="space-y-4">
+                <div>
+                  <button
+                    type="button"
+                    aria-expanded={showPacket}
+                    onClick={() => setShowPacket((v) => !v)}
+                    className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-left font-mono-data text-[11px] text-slate-600 transition-colors hover:text-slate-900 dark:border-white/[0.07] dark:bg-[#141418] dark:text-zinc-400 dark:hover:text-zinc-200"
+                  >
+                    <span className="truncate tabular-nums">
+                      {PRANA_PACKET_BYTES} bytes · CRC {livePacket.crcHex} ·{" "}
+                      {livePacket.rawSms.length}/{GSM7_SINGLE_SEGMENT_LIMIT} chars
+                    </span>
+                    <span className="inline-flex shrink-0 items-center gap-1 font-sans text-[11px] font-medium">
+                      {showPacket ? "Hide Code" : "View Code"}
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform ${
+                          showPacket ? "rotate-180" : ""
+                        }`}
+                        strokeWidth={1.75}
+                      />
+                    </span>
+                  </button>
+
+                  {showPacket && (
+                    <div className="mt-2 break-all rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono-data text-[10.5px] text-slate-700 dark:border-white/[0.07] dark:bg-[#09090B] dark:text-zinc-300">
+                      {livePacket.rawSms}
+                    </div>
+                  )}
                 </div>
 
                 {submitError && (
-                  <div className="mt-2.5 rounded-xl border border-red-500/40 bg-red-950/30 px-3 py-2 text-xs font-medium text-red-400">
+                  <div className="rounded-xl border border-red-500/40 bg-red-950/30 px-3 py-2 text-xs font-medium text-red-400">
                     {submitError}
                   </div>
                 )}
+
+                {/* Desktop Docked CTA inside Right Sticky Rail */}
+                <div className="hidden lg:block">
+                  {!submittedRecord ? (
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={handleSubmit}
+                      className={`flex h-12 w-full touch-manipulation items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold tracking-[-0.01em] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 active:scale-[0.98] disabled:opacity-60 ${
+                        isOfflineMode
+                          ? "border-amber-300/50 bg-gradient-to-b from-amber-400 to-amber-500 text-zinc-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_6px_20px_-6px_rgba(245,158,11,0.5)] hover:from-amber-300 hover:to-amber-500"
+                          : "border-red-400/50 bg-gradient-to-b from-red-500 to-red-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_6px_22px_-6px_rgba(220,38,38,0.55)] hover:from-red-400 hover:to-red-600"
+                      }`}
+                    >
+                      {isOfflineMode ? (
+                        <WifiOff className="h-4 w-4" strokeWidth={1.75} />
+                      ) : (
+                        <Radio className="h-4 w-4" strokeWidth={1.75} />
+                      )}
+                      {submitting
+                        ? "Sending Alert..."
+                        : isOfflineMode
+                        ? strings.generateSms
+                        : strings.submitOnline}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={resetReport}
+                      className="flex h-12 w-full touch-manipulation items-center justify-center gap-2 rounded-full border border-slate-300 bg-slate-100 px-5 text-sm font-semibold text-slate-900 hover:bg-slate-200 dark:border-white/[0.1] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:hover:bg-[#222228]"
+                    >
+                      <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
+                      {strings.newReport}
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </aside>
         </div>
       </main>
 
-      {/* Single Sticky Bottom Primary Action Bar (all viewports) */}
-      <div className="fixed inset-x-0 bottom-16 z-40 border-t border-[#27272A] bg-[#09090B]/95 px-4 py-2.5 backdrop-blur-md md:bottom-0">
+      {/* Mobile-Only Fixed Bottom Primary Action Bar (< lg) */}
+      <div className="fixed inset-x-0 bottom-16 z-40 border-t border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur-md dark:border-[#27272A] dark:bg-[#09090B]/95 md:bottom-0 lg:hidden">
         <div className="mx-auto max-w-7xl">
           {!submittedRecord ? (
             <button
               type="button"
               disabled={submitting}
               onClick={handleSubmit}
-              className={`flex min-h-[56px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border px-4 text-sm font-semibold tracking-[-0.01em] transition-all duration-150 active:scale-[0.99] disabled:opacity-60 ${
+              className={`flex h-12 w-full touch-manipulation items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold tracking-[-0.01em] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 active:scale-[0.98] disabled:opacity-60 ${
                 isOfflineMode
-                  ? "border-amber-300/40 bg-[#D97706] text-[#09090B] hover:bg-[#F59E0B]"
-                  : "border-[#DC2626] bg-[#DC2626] text-white hover:bg-[#EF4444]"
+                  ? "border-amber-300/50 bg-gradient-to-b from-amber-400 to-amber-500 text-zinc-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_6px_20px_-6px_rgba(245,158,11,0.5)]"
+                  : "border-red-400/50 bg-gradient-to-b from-red-500 to-red-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_6px_22px_-6px_rgba(220,38,38,0.55)]"
               }`}
             >
               {isOfflineMode ? (
@@ -659,16 +710,16 @@ export default function TriagePage() {
                 <Radio className="h-4 w-4" strokeWidth={1.75} />
               )}
               {submitting
-                ? "Transmitting..."
+                ? "Sending Alert..."
                 : isOfflineMode
-                ? "Open Offline 51-Char SMS"
-                : "Transmit Live Dispatch Alert"}
+                ? strings.generateSms
+                : strings.submitOnline}
             </button>
           ) : (
             <button
               type="button"
               onClick={resetReport}
-              className="flex min-h-[56px] w-full touch-manipulation items-center justify-center gap-2 rounded-xl border border-[#27272A] bg-[#18181B] px-4 text-sm font-semibold text-[#FAFAFA] hover:border-[#3F3F46]"
+              className="flex h-12 w-full touch-manipulation items-center justify-center gap-2 rounded-full border border-slate-300 bg-slate-100 px-4 text-sm font-semibold text-slate-900 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#FAFAFA]"
             >
               <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
               {strings.newReport}
