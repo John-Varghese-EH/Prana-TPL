@@ -174,9 +174,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const auth = getAuth(app);
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
-      const cred = await signInWithPopup(auth, provider);
+      let signedInUser = null;
+      try {
+        const cred = await signInWithPopup(auth, provider);
+        signedInUser = cred.user;
+      } catch (err) {
+        const code =
+          typeof err === "object" && err !== null && "code" in err
+            ? String((err as { code?: unknown }).code)
+            : "";
+        // If COOP or popup timing fires popup-closed-by-user after auth succeeded, accept currentUser.
+        if (code === "auth/popup-closed-by-user" && auth.currentUser) {
+          signedInUser = auth.currentUser;
+        } else {
+          throw err;
+        }
+      }
       const next: AuthSession = {
-        email: cred.user.email ?? "google-operator@pranatpl",
+        email: signedInUser.email ?? "google-operator@pranatpl",
         role,
         facilityId,
         mode: "FIREBASE_AUTH",
