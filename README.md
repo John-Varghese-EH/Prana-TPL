@@ -20,14 +20,6 @@
 
 ---
 
-## Brand Mark Design Rationale
-
-The **PranaTPL** emblem uses pure negative-space geometry inside an optical G3 Clinical Crimson squircle:
-
-- **Universal Medical Cross**: Instant emergency recognition under stress in under 50ms across English, Hindi, and Odia without language barriers.
-- **Unbroken Lifeline Pulse Cutout**: Carves a single clean cardiac waveform directly through the horizontal axis of the cross, fusing life-force (*Prana*) with decisive trauma intervention.
-- **Zero-Clutter Optical Scale**: Eliminates overlapping strokes and decorative dots so the silhouette remains unmistakable from a 16px favicon to a 440px dispatch console header.
-
 ## Why PranaTPL Stands Out
 
 Most emergency dispatch apps fail in the exact conditions where road trauma is deadliest: degraded 4G signal along highway corridors, nearest-hospital routing that triggers secondary inter-hospital transfers, and manual voice handoffs that lose golden-hour minutes before CT or Blood Bank teams are alerted.
