@@ -94,8 +94,20 @@ export default function NH16Map({
     );
   }
 
+  const cartoApiKey = process.env.NEXT_PUBLIC_CARTO_API_KEY?.trim() || "";
+  const useCarto = cartoApiKey.length > 0;
+  const tileUrl = useCarto
+    ? isDark
+      ? `https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?api_key=${encodeURIComponent(cartoApiKey)}`
+      : `https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?api_key=${encodeURIComponent(cartoApiKey)}`
+    : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#09090B]">
+    <div
+      className={`relative h-full w-full overflow-hidden bg-[#09090B] ${
+        !useCarto && isDark ? "prana-osm-dark" : ""
+      }`}
+    >
       <MapContainer
         key="nh16-corridor-map"
         center={[20.24, 85.75]}
@@ -104,15 +116,15 @@ export default function NH16Map({
         className="h-full w-full"
       >
         <TileLayer
-          key={isDark ? "dark" : "light"}
-          attribution="&copy; OpenStreetMap contributors &copy; CARTO"
-          subdomains="abcd"
-          maxZoom={19}
-          url={
-            isDark
-              ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-              : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+          key={`${useCarto ? "carto" : "osm"}-${isDark ? "dark" : "light"}`}
+          attribution={
+            useCarto
+              ? "&copy; OpenStreetMap contributors &copy; CARTO"
+              : "&copy; OpenStreetMap contributors"
           }
+          subdomains={useCarto ? "abcd" : "abc"}
+          maxZoom={19}
+          url={tileUrl}
         />
 
         {optimalEntry && (
