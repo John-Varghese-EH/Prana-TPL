@@ -146,8 +146,8 @@ export default function HomePage() {
     >
       <LandingNavbar />
 
-      {/* Full-bleed Looping Video Hero */}
-      <section className="relative flex min-h-[560px] w-full flex-col justify-end overflow-hidden bg-[#09090B] sm:h-[78svh] sm:max-h-[700px] sm:min-h-[580px]">
+      {/* Full-bleed Looping Video Hero (stays obsidian in both light and dark modes) */}
+      <section className="prana-hero-obsidian relative flex min-h-[560px] w-full flex-col justify-end overflow-hidden sm:h-[78svh] sm:max-h-[700px] sm:min-h-[580px]">
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
           <video
             autoPlay
@@ -167,11 +167,7 @@ export default function HomePage() {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/45"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#F2F2F7] via-[#F2F2F7]/30 to-transparent dark:from-[#09090B] dark:via-[#09090B]/35"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/45"
         />
 
         {/* Bottom-left editorial copy aligned with navbar logo */}
@@ -229,12 +225,16 @@ export default function HomePage() {
         </div>
       </section>
 
-      <main className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
-        {/* Interactive Workspace Preview peeking ~halfway above the fold */}
-        <section className="preview-lift relative z-20 -mt-8 pb-16 sm:-mt-10 sm:pb-20">
-          <LiveWorkspacePreview />
-        </section>
+      {/* Full-width obsidian-to-canvas transition band placed below the video */}
+      <div className="prana-hero-to-canvas w-full pb-12 pt-4 sm:pb-16 sm:pt-6">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <section className="preview-lift relative z-20 -mt-8 sm:-mt-10">
+            <LiveWorkspacePreview />
+          </section>
+        </div>
+      </div>
 
+      <main className="mx-auto max-w-6xl px-4 pb-10 pt-4 sm:px-6 sm:pt-6">
         {/* 3-Step Flow */}
         <section className="flow-grid pb-16 sm:pb-20">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

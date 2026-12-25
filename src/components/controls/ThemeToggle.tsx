@@ -1,5 +1,6 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
 import {
   useTheme,
@@ -16,10 +17,10 @@ export function ThemeToggle({ variant = "light" }: ThemeToggleProps) {
   const { theme, setTheme } = useTheme();
   const dark = variant === "dark";
 
-  const nextTheme = () => {
+  const nextTheme = (e: MouseEvent<HTMLButtonElement>) => {
     const idx = CYCLE.indexOf(theme);
     const next = CYCLE[(idx + 1) % CYCLE.length] ?? "system";
-    setTheme(next);
+    setTheme(next, { originEl: e.currentTarget, variant: "hexagon" });
   };
 
   const label =

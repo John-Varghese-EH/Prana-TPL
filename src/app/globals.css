@@ -445,6 +445,62 @@ body {
   background-color: #e4e4e7;
 }
 
+/* Solid dark button immune to theme background/text remaps */
+.prana-btn-dark {
+  background-color: #09090b;
+  color: #fafafa;
+}
+.prana-btn-dark:hover {
+  background-color: #18181b;
+}
+:root[data-theme="dark"] .prana-btn-dark {
+  background-color: #fafafa;
+  color: #09090b;
+}
+:root[data-theme="dark"] .prana-btn-dark:hover {
+  background-color: #e4e4e7;
+}
+
+/* Hero canvas stays obsidian in both light and dark themes */
+.prana-hero-obsidian {
+  background-color: #09090b;
+  color: #fafafa;
+}
+
+/* Spacious smooth transition from obsidian hero to light or dark canvas (sits below video) */
+.prana-hero-to-canvas {
+  background: linear-gradient(
+    to bottom,
+    #09090b 0%,
+    #09090b 14%,
+    #111116 26%,
+    #23232b 40%,
+    #4c4c56 54%,
+    #8c8c96 68%,
+    #c9c9d1 81%,
+    #e6e6ec 91%,
+    #f2f2f7 100%
+  );
+}
+:root[data-theme="dark"] .prana-hero-to-canvas {
+  background: #09090b;
+}
+
+/* View Transitions clip-path reveal for animated theme switching */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-prana-theme-vt="active"]::view-transition-group(root) {
+  animation-duration: var(--prana-theme-vt-duration);
+}
+
+html[data-prana-theme-vt="active"]::view-transition-new(root) {
+  clip-path: var(--prana-theme-vt-clip-from);
+}
+
 /* Global dark theme overrides */
 :root[data-theme="dark"] {
   --canvas: #09090b;

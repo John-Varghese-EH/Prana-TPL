@@ -5,9 +5,14 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import {
+  runThemeTransition,
+  type ThemeTransitionOptions,
+} from "@/lib/themeTransition";
 
 export type ThemePreference = "system" | "light" | "dark";
 export type ResolvedTheme = "light" | "dark";
@@ -15,7 +20,7 @@ export type ResolvedTheme = "light" | "dark";
 interface ThemeContextValue {
   theme: ThemePreference;
   resolvedTheme: ResolvedTheme;
-  setTheme: (next: ThemePreference) => void;
+  setTheme: (next: ThemePreference, options?: ThemeTransitionOptions) => void;
 }
 
 const STORAGE_KEY = "prana_tpl_theme";
@@ -42,6 +47,7 @@ function applyTheme(resolved: ResolvedTheme) {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemePreference>("system");
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>("light");
+  const resolvedRef = useRef<ResolvedTheme>("light");
 
   useEffect(() => {
     let initial: ThemePreference = "system";
@@ -59,6 +65,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     setThemeState(initial);
     const nextResolved = resolve(initial);
+    resolvedRef.current = nextResolved;
     setResolvedTheme(nextResolved);
     applyTheme(nextResolved);
 
@@ -67,8 +74,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setThemeState((currentPref) => {
         if (currentPref === "system") {
           const sys = media.matches ? "dark" : "light";
-          setResolvedTheme(sys);
-          applyTheme(sys);
+          if (sys !== resolvedRef.current) {
+            runThemeTransition(
+              () => {
+                resolvedRef.current = sys;
+                setResolvedTheme(sys);
+                applyTheme(sys);
+              },
+              { fromCenter: true, variant: "hexagon" }
+            );
+          }
         }
         return currentPref;
       });
@@ -78,17 +93,32 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => media.removeEventListener("change", onSystemChange);
   }, []);
 
-  const setTheme = useCallback((next: ThemePreference) => {
-    setThemeState(next);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // ignore storage errors
-    }
-    const nextResolved = next === "system" ? getSystemTheme() : next;
-    setResolvedTheme(nextResolved);
-    applyTheme(nextResolved);
-  }, []);
+  const setTheme = useCallback(
+    (next: ThemePreference, options?: ThemeTransitionOptions) => {
+      const nextResolved = next === "system" ? getSystemTheme() : next;
+      const persistAndUpdate = () => {
+        setThemeState(next);
+        try {
+          window.localStorage.setItem(STORAGE_KEY, next);
+        } catch {
+          // ignore storage errors
+        }
+        resolvedRef.current = nextResolved;
+        setResolvedTheme(nextResolved);
+        applyTheme(nextResolved);
+      };
+
+      if (nextResolved !== resolvedRef.current) {
+        runThemeTransition(persistAndUpdate, {
+          variant: "hexagon",
+          ...options,
+        });
+      } else {
+        persistAndUpdate();
+      }
+    },
+    []
+  );
 
   return (
     <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme }}>

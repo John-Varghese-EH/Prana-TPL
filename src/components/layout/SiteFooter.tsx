@@ -58,7 +58,7 @@ export function SiteFooter() {
             <div className="mt-4 flex flex-wrap items-center gap-2.5 sm:mt-5">
               <Link
                 href="/triage"
-                className="prana-press group inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#09090B] px-3.5 text-xs font-medium text-white shadow-sm hover:bg-[#18181B] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-[#E4E4E7]"
+                className="prana-btn-dark prana-press group inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-medium shadow-sm"
               >
                 <span>Open Field Triage</span>
                 <ArrowUpRight

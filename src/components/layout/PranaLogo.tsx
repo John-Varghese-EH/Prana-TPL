@@ -87,19 +87,20 @@ export function PranaLogo({
       {showWordmark && (
         <span className="flex flex-col leading-none">
           <span
-            className={`text-[14px] font-semibold tracking-[-0.03em] ${
-              dark ? "text-[#FAFAFA]" : "text-[#09090B]"
-            }`}
+            className="text-[14px] font-semibold tracking-[-0.03em]"
+            style={{ color: dark ? "#FAFAFA" : "#09090B" }}
           >
             Prana
-            <span className="font-normal tracking-[-0.02em] text-[#71717A]">
+            <span
+              className="font-normal tracking-[-0.02em]"
+              style={{ color: dark ? "#A1A1AA" : "#71717A" }}
+            >
               TPL
             </span>
           </span>
           <span
-            className={`font-mono-data mt-0.5 text-[9.5px] font-medium uppercase tracking-[0.08em] ${
-              dark ? "text-[#A1A1AA]" : "text-[#52525B]"
-            }`}
+            className="font-mono-data mt-0.5 text-[9.5px] font-medium uppercase tracking-[0.08em]"
+            style={{ color: dark ? "#D4D4D8" : "#52525B" }}
           >
             EMS Dispatch
           </span>

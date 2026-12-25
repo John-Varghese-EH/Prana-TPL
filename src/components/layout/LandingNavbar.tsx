@@ -133,7 +133,12 @@ export function LandingNavbar() {
           {/* Compact single-button theme cycler */}
           <button
             type="button"
-            onClick={() => setTheme(nextOpt.id)}
+            onClick={(e) =>
+              setTheme(nextOpt.id, {
+                originEl: e.currentTarget,
+                variant: "hexagon",
+              })
+            }
             title={`Theme: ${currentOpt.label}. Click for ${nextOpt.label}.`}
             aria-label={`Theme: ${currentOpt.label}. Switch to ${nextOpt.label}`}
             className={`prana-press inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
@@ -150,9 +155,7 @@ export function LandingNavbar() {
           <Link
             href="/triage"
             className={`prana-press inline-flex h-8 shrink-0 items-center rounded-full px-3.5 text-xs font-semibold shadow-sm ${
-              useLightText
-                ? "prana-btn-white"
-                : "bg-[#09090B] text-white hover:bg-[#18181B]"
+              useLightText ? "prana-btn-white" : "prana-btn-dark"
             }`}
           >
             <span className="sm:hidden">Triage</span>
