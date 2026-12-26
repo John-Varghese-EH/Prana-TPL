@@ -11,6 +11,8 @@ import {
   Scan,
   ShieldCheck,
 } from "lucide-react";
+import { useTheme } from "@/components/controls/ThemeProvider";
+import { ThemeToggle } from "@/components/controls/ThemeToggle";
 import { PranaLogo } from "@/components/layout/PranaLogo";
 import { SyncStatusBadge } from "@/components/layout/SyncStatusBadge";
 import { AVPU_LABELS } from "@/lib/data/i18n";
@@ -39,6 +41,8 @@ function formatAgeMin(ts: number, nowMs: number): string {
 }
 
 export default function WallboardPage() {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
   const [incidents, setIncidents] = useState<IncidentRecord[]>([]);
   const [hospitalStatuses, setHospitalStatuses] = useState<
     Record<string, HospitalLiveStatus>
@@ -94,7 +98,7 @@ export default function WallboardPage() {
   }, [hospitals, incidents]);
 
   return (
-    <div className="min-h-[100dvh] overflow-x-hidden bg-[#070709] text-[#FAFAFA]">
+    <div className="prana-wallboard-surface min-h-[100dvh] overflow-x-hidden bg-[#070709] text-[#FAFAFA]">
       <header className="prana-toolbar-dark sticky top-0 z-30 flex min-h-14 flex-wrap items-center justify-between gap-2 px-3 py-2 sm:flex-nowrap sm:gap-4 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
           <Link
@@ -104,15 +108,16 @@ export default function WallboardPage() {
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span className="hidden sm:inline">Dispatch</span>
           </Link>
-          <PranaLogo variant="dark" size="sm" />
+          <PranaLogo variant={isDark ? "dark" : "light"} size="sm" />
           <span className="hidden rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 font-mono-data text-[10px] uppercase tracking-[0.08em] text-[#A1A1AA] md:inline">
             Operations Wallboard
           </span>
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <ThemeToggle variant={isDark ? "dark" : "light"} />
           <div className="hidden sm:block">
-            <SyncStatusBadge dark />
+            <SyncStatusBadge dark={isDark} />
           </div>
           <span className="font-mono-data text-xs font-semibold tabular-nums text-[#FAFAFA] sm:text-sm">
             {formatClock(nowMs)}

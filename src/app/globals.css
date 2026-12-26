@@ -300,6 +300,48 @@ a,
   pointer-events: none;
 }
 
+/* Keep Wallboard dark surfaces crisp in Light mode OR adapt cleanly */
+:root[data-theme="light"] .prana-wallboard-surface {
+  background-color: #f4f4f5;
+  color: #09090b;
+}
+:root[data-theme="light"] .prana-wallboard-surface .prana-toolbar-dark {
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid #e4e4e7;
+  box-shadow: none;
+  color: #09090b;
+}
+:root[data-theme="light"] .prana-wallboard-surface .prana-card-dark {
+  background-color: #ffffff;
+  border: 1px solid #e4e4e7;
+  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.04);
+  color: #09090b;
+}
+:root[data-theme="light"] .prana-wallboard-surface .border-white\/\[0\.08\],
+:root[data-theme="light"] .prana-wallboard-surface .border-white\/10,
+:root[data-theme="light"] .prana-wallboard-surface .border-white\/15,
+:root[data-theme="light"] .prana-wallboard-surface .divide-white\/\[0\.06\] > :not(:first-child) {
+  border-color: #e4e4e7;
+}
+:root[data-theme="light"] .prana-wallboard-surface .bg-white\/\[0\.03\],
+:root[data-theme="light"] .prana-wallboard-surface .bg-white\/\[0\.05\],
+:root[data-theme="light"] .prana-wallboard-surface .bg-white\/\[0\.06\],
+:root[data-theme="light"] .prana-wallboard-surface .bg-white\/10 {
+  background-color: #f4f4f5;
+}
+:root[data-theme="light"] .prana-wallboard-surface .text-\[\#6EE7B7\],
+:root[data-theme="light"] .prana-wallboard-surface .text-\[\#34D399\] {
+  color: #047857;
+}
+:root[data-theme="light"] .prana-wallboard-surface .text-\[\#FCD34D\],
+:root[data-theme="light"] .prana-wallboard-surface .text-\[\#FBBF24\] {
+  color: #b45309;
+}
+:root[data-theme="light"] .prana-wallboard-surface .text-\[\#FCA5A5\],
+:root[data-theme="light"] .prana-wallboard-surface .text-\[\#F87171\] {
+  color: #b91c1c;
+}
+
 /* Global light theme overrides for redesigned mission-critical pages */
 :root[data-theme="light"] body {
   background-color: #ffffff;
@@ -376,15 +418,19 @@ a,
   color: #1d4ed8;
 }
 
-/* Primary solid monochrome CTAs flip cleanly in light mode */
-:root[data-theme="light"] .bg-\[\#FFFFFF\].text-\[\#09090B\],
-:root[data-theme="light"] .bg-\[\#FAFAFA\].text-\[\#09090B\] {
+/* Primary solid monochrome CTAs flip cleanly in light mode (never affect inputs/selects) */
+:root[data-theme="light"] button.bg-\[\#FFFFFF\].text-\[\#09090B\],
+:root[data-theme="light"] a.bg-\[\#FFFFFF\].text-\[\#09090B\],
+:root[data-theme="light"] button.bg-\[\#FAFAFA\].text-\[\#09090B\],
+:root[data-theme="light"] a.bg-\[\#FAFAFA\].text-\[\#09090B\] {
   background-color: #09090b;
   color: #fafafa;
 }
 
-:root[data-theme="light"] .bg-\[\#FFFFFF\].text-\[\#09090B\]:hover,
-:root[data-theme="light"] .bg-\[\#FAFAFA\].text-\[\#09090B\]:hover {
+:root[data-theme="light"] button.bg-\[\#FFFFFF\].text-\[\#09090B\]:hover,
+:root[data-theme="light"] a.bg-\[\#FFFFFF\].text-\[\#09090B\]:hover,
+:root[data-theme="light"] button.bg-\[\#FAFAFA\].text-\[\#09090B\]:hover,
+:root[data-theme="light"] a.bg-\[\#FAFAFA\].text-\[\#09090B\]:hover {
   background-color: #27272a;
 }
 

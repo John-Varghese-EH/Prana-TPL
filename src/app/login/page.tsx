@@ -113,7 +113,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="operator@health.gov.in"
-                  className="w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2.5 text-xs text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                  className="w-full rounded-xl border border-[#D4D4D8] bg-zinc-50 px-3 py-2.5 text-xs text-zinc-950 focus:border-[#2563EB] focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]"
                 />
               </div>
 
@@ -133,7 +133,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Minimum 6 characters"
-                  className="w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2.5 text-xs text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                  className="w-full rounded-xl border border-[#D4D4D8] bg-zinc-50 px-3 py-2.5 text-xs text-zinc-950 focus:border-[#2563EB] focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]"
                 />
               </div>
 
@@ -149,7 +149,7 @@ export default function LoginPage() {
                     id="login-facility"
                     value={facilityId}
                     onChange={(e) => setFacilityId(e.target.value)}
-                    className="w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2.5 text-xs text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                    className="w-full rounded-xl border border-[#D4D4D8] bg-zinc-50 px-3 py-2.5 text-xs text-zinc-950 focus:border-[#2563EB] focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]"
                   >
                     {NH16_HOSPITALS.map((h) => (
                       <option key={h.id} value={h.id}>

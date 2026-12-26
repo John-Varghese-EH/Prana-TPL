@@ -84,8 +84,18 @@ export function SyncStatusBadge({ dark = false }: SyncStatusBadgeProps) {
       ) : (
         <Database className="h-3.5 w-3.5" strokeWidth={1.75} />
       )}
-      <span>
-        {isFirestore ? "Cloud Live - Mumbai" : "Local Mode (Env Unconfigured)"}
+      <span className="whitespace-nowrap">
+        {isFirestore ? (
+          <>
+            <span className="sm:hidden">Cloud Live</span>
+            <span className="hidden sm:inline">Cloud Live - Mumbai</span>
+          </>
+        ) : (
+          <>
+            <span className="sm:hidden">Local</span>
+            <span className="hidden sm:inline">Local Mode (Env Unconfigured)</span>
+          </>
+        )}
       </span>
       {queueCount > 0 && (
         <span className="ml-1 rounded bg-[#D97706]/20 px-1 py-0.5 font-mono-data text-[10px] text-[#D97706]">
