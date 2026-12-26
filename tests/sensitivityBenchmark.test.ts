@@ -107,7 +107,7 @@ describe("NH-16 Corridor Simulation Benchmark (120 Scenarios)", () => {
 
     const avgHeadSaved = headReroutes > 0 ? headSavedTotal / headReroutes : 0;
 
-    // Emit reproducible summary for judges running `npm test`
+    // Emit reproducible summary when running `npm test`
     console.info(
       `[NH-16 Benchmark] 120 scenarios | HEAD_NEURO rerouted: ${headReroutes}/${points} (avg +${avgHeadSaved.toFixed(1)}m, range ${headSavedMin.toFixed(1)}m..+${headSavedMax.toFixed(1)}m) | Apex preserved HEM: ${hemApexAvoided}/${points}, MOD: ${modApexAvoided}/${points}`
     );

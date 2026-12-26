@@ -26,12 +26,13 @@ export function IncidentFeed({
   onSelect,
   onOpenSmsIngest,
 }: IncidentFeedProps) {
-  const [nowMs, setNowMs] = useState(Date.now());
+  const [nowMs, setNowMs] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState<
     "ALL" | "NEW" | "DISPATCHED" | "ARRIVED"
   >("ALL");
 
   useEffect(() => {
+    setNowMs(Date.now());
     const id = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
@@ -149,7 +150,7 @@ export function IncidentFeed({
                   </span>
                   <span className="font-mono-data inline-flex items-center gap-1 tabular-nums text-[#FAFAFA]">
                     <Clock className="h-3 w-3 text-[#71717A]" strokeWidth={1.75} />
-                    {formatElapsed(inc.createdAt, nowMs)}
+                    {nowMs === null ? "--:--" : formatElapsed(inc.createdAt, nowMs)}
                   </span>
                 </div>
 

@@ -37,16 +37,16 @@
 
 ## System Overview
 
-Road crash mortality in India is growing deadlier: per the Road Safety Hackathon 2027 Theme 3 brief, national crash severity reached **36.3 deaths per 100 accidents in 2024** (up from **21.6 in 2005**). In Odisha, statewide crash severity has reached **50.7 deaths per 100 crashes** (MoRTH reports). Secondary inter-hospital transfer delays and nearest-hospital routing that ignores live emergency department readiness compound these fatalities, wasting critical minutes inside the Golden Hour along high-speed corridors such as NH-16.
+Road crash mortality in India is growing deadlier: national crash severity reached **36.3 deaths per 100 accidents in 2024** (up from **21.6 in 2005**). In Odisha, statewide crash severity has reached **50.7 deaths per 100 crashes** (MoRTH reports). Secondary inter-hospital transfer delays and nearest-hospital routing that ignores live emergency department readiness compound these fatalities, wasting critical minutes inside the Golden Hour along high-speed corridors such as NH-16.
 
 PranaTPL resolves these gaps in one deterministic Next.js 15 App Router system backed by Firebase Firestore (`asia-south1`, Mumbai) and serverless compute pinned to Mumbai (`bom1`), surviving total cellular data loss with a 51-character GSM-7 SMS packet and zero-network QR handoff.
 
-### Hackathon Rule Alignment (Theme, Users & Post-Pilot Plan)
+### Operational Alignment (Scope, Users & Deployment Plan)
 
-- **Theme (Rule 05):** **Theme 3: Emergency Care that Saves Crash Victims** (covering emergency alerts, ambulance routing, first-responder tools, trauma-care readiness, and a crash-detection-ready 31-byte wire protocol).
+- **Focus Area:** **Emergency Care for Road Crash Victims** (covering emergency alerts, ambulance routing, first-responder tools, trauma-care readiness, and a crash-detection-ready 31-byte wire protocol).
 - **Road users protected:** Primarily two-wheeler riders (`44.5%` of fatalities in 2022 and `44.8%` in 2023, MoRTH), pedestrians, three-wheeler and car occupants, and highway crash victims along rural and National Highway corridors.
-- **Who uses and deploys it (Rule 04):** Bystanders and Good Samaritans (`/triage`), 108/112 ERSS dispatchers (`/dispatch`), hospital ER nodal officers (`/hospital`), and state health/transport agencies (NHM Odisha, OCAC/OSDC, MoRTH) for post-pilot operation.
-- **Honest reporting & reproducibility (Rules 02 & 03):** Every demo flow executes directly from this repository (`npm test`, `npm run typecheck`, `npm run build`, `/diagnostics`). Limitations at night, in rain, on rural dead-zone roads, and heuristic model assumptions are disclosed explicitly below and inside `/diagnostics`.
+- **Who uses and deploys it:** Bystanders and Good Samaritans (`/triage`), 108/112 ERSS dispatchers (`/dispatch`), hospital ER nodal officers (`/hospital`), and state health/transport agencies (NHM Odisha, OCAC/OSDC, MoRTH) for corridor-scale operation.
+- **Honest reporting & reproducibility:** Every verification flow executes directly from this repository (`npm test`, `npm run typecheck`, `npm run build`, `/diagnostics`). Limitations at night, in rain, on rural dead-zone roads, and heuristic model assumptions are disclosed explicitly below and inside `/diagnostics`.
 
 ---
 
@@ -124,7 +124,7 @@ The endpoint extracts the 51-char `PRANA1|...` token via regex, validates CRC-16
 
 ## Evidence Context (Published Data & Reproducible Simulation)
 
-- **Hackathon Theme 3 & MoRTH National Data:** India crash severity rose to **36.3 deaths per 100 accidents in 2024** (up from **21.6 in 2005**). MoRTH *Road Accidents in India* reports **1,68,491** fatalities in 2022 (**44.5%** two-wheelers) and **1,72,890** in 2023 (**44.8%** two-wheelers).
+- **MoRTH National Data:** India crash severity rose to **36.3 deaths per 100 accidents in 2024** (up from **21.6 in 2005**). MoRTH *Road Accidents in India* reports **1,68,491** fatalities in 2022 (**44.5%** two-wheelers) and **1,72,890** in 2023 (**44.8%** two-wheelers).
 - **Odisha Context:** Odisha's statewide crash severity reached **50.7 deaths per 100 crashes** (MoRTH reports). State health department reviews report **108 Emergency Medical Ambulance Service** average response times improved to **under 20 minutes** overall (down from ~30 min), though rural/remote pockets remain longer.
 - **Peer-Reviewed Indian Trauma Literature (PubMed / PMC):**
   - Published Indian tertiary/rural RTA studies report only **8% to 20.6%** of crash victims arriving within the 60-minute Golden Hour (**79% to 92%** arrive after 60 minutes), with median total injury-to-hospital delays often reaching **~156 to 180 minutes** driven by informal transport and secondary CHC/PHC referral cascades.

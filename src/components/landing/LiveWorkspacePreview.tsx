@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Ambulance,
@@ -85,8 +85,13 @@ export function LiveWorkspacePreview() {
   const isDark = resolvedTheme === "dark";
   const [scenarioKey, setScenarioKey] = useState("head");
   const [rainNight, setRainNight] = useState(true);
+  const [epochSec, setEpochSec] = useState<number | null>(null);
   const scenario =
     SCENARIO_PRESETS.find((s) => s.key === scenarioKey) ?? SCENARIO_PRESETS[0]!;
+
+  useEffect(() => {
+    setEpochSec(Math.floor(Date.now() / 1000));
+  }, [scenarioKey]);
 
   const hospitals = useMemo(() => mergeAllHospitals({}), []);
 
@@ -106,19 +111,22 @@ export function LiveWorkspacePreview() {
 
   const sms = useMemo(
     () =>
-      encodePranaSms({
-        incidentId: 0x0160a4f2,
-        lat: NH16_DEFAULT_CRASH_PIN.lat,
-        lon: NH16_DEFAULT_CRASH_PIN.lon,
-        peakImpactG10: null,
-        deltaVKmh: null,
-        tiltDeg: null,
-        classifierConfidence: 255,
-        triage: scenario.triage,
-        reporterHashBytes: deriveCompactReporterHash("landing-preview"),
-        rahVeerOptIn: true,
-      }),
-    [scenario.triage]
+      epochSec === null
+        ? null
+        : encodePranaSms({
+            incidentId: 0x0160a4f2,
+            lat: NH16_DEFAULT_CRASH_PIN.lat,
+            lon: NH16_DEFAULT_CRASH_PIN.lon,
+            timestampSec: epochSec,
+            peakImpactG10: null,
+            deltaVKmh: null,
+            tiltDeg: null,
+            classifierConfidence: 255,
+            triage: scenario.triage,
+            reporterHashBytes: deriveCompactReporterHash("landing-preview"),
+            rahVeerOptIn: true,
+          }),
+    [epochSec, scenario.triage]
   );
 
   const naivePct = Math.min(
@@ -278,7 +286,7 @@ export function LiveWorkspacePreview() {
                   isDark ? "text-zinc-200" : "text-zinc-900"
                 }`}
               >
-                {sms}
+                {sms ?? "PRANA1|Generating live 51-char GSM-7 packet..."}
               </div>
             </div>
           </div>

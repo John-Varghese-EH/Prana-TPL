@@ -188,7 +188,7 @@ export default function HomePage() {
             <p className="hero-stagger mt-3.5 max-w-md text-[14.5px] leading-relaxed text-white/80">
               Live dispatch weighted by ER beds, CT, and blood bank readiness.
               When mobile data drops, a{" "}
-              <code className="rounded-md border border-white/25 bg-white/10 px-1.5 py-0.5 font-mono-data text-[12px] text-white backdrop-blur-sm">
+              <code className="whitespace-nowrap rounded-md border border-white/25 bg-white/10 px-1.5 py-0.5 font-mono-data text-[12px] text-white backdrop-blur-sm">
                 51-char SMS
               </code>{" "}
               still reaches 108/112.

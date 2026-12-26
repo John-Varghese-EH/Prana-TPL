@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { TactileSwitch } from "@/components/controls/TactileSwitch";
 import type {
@@ -26,6 +27,16 @@ export function CapacityHeartbeat({
   onUpdate,
 }: CapacityHeartbeatProps) {
   const live = hospital.liveStatus;
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    setNowMs(Date.now());
+    const id = setInterval(() => setNowMs(Date.now()), 5_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const ageSec =
+    nowMs === null ? null : Math.max(0, Math.floor((nowMs - live.lastHeartbeatAt) / 1000));
   const bedRatio = Math.min(
     100,
     Math.max(0, (live.availableTraumaBeds / Math.max(1, hospital.totalTraumaBeds)) * 100)
@@ -56,8 +67,8 @@ export function CapacityHeartbeat({
         </div>
         <div className="font-mono-data text-[10px] tabular-nums text-[#71717A]">
           Last Heartbeat:{" "}
-          <span className="text-[#D4D4D8]">
-            {Math.max(0, Math.floor((Date.now() - live.lastHeartbeatAt) / 1000))}s ago - Synced
+          <span suppressHydrationWarning className="text-[#D4D4D8]">
+            {ageSec === null ? "Syncing..." : `${ageSec}s ago - Synced`}
           </span>
         </div>
       </div>

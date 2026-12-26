@@ -47,9 +47,10 @@ export default function WallboardPage() {
   const [hospitalStatuses, setHospitalStatuses] = useState<
     Record<string, HospitalLiveStatus>
   >({});
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [nowMs, setNowMs] = useState<number | null>(null);
 
   useEffect(() => {
+    setNowMs(Date.now());
     const unsubInc = subscribeIncidents((items) => setIncidents(items));
     const unsubHosp = subscribeHospitalStatuses((map) => setHospitalStatuses(map));
     const tick = setInterval(() => setNowMs(Date.now()), 15_000);
@@ -61,7 +62,7 @@ export default function WallboardPage() {
   }, []);
 
   const hospitals = useMemo(
-    () => mergeAllHospitals(hospitalStatuses, nowMs),
+    () => mergeAllHospitals(hospitalStatuses, nowMs ?? 0),
     [hospitalStatuses, nowMs]
   );
 
@@ -119,8 +120,11 @@ export default function WallboardPage() {
           <div className="hidden sm:block">
             <SyncStatusBadge dark={isDark} />
           </div>
-          <span className="font-mono-data text-xs font-semibold tabular-nums text-[#FAFAFA] sm:text-sm">
-            {formatClock(nowMs)}
+          <span
+            suppressHydrationWarning
+            className="font-mono-data text-xs font-semibold tabular-nums text-[#FAFAFA] sm:text-sm"
+          >
+            {nowMs === null ? "--:--:--" : formatClock(nowMs)}
           </span>
         </div>
       </header>
@@ -283,7 +287,11 @@ export default function WallboardPage() {
                             h.isStale ? "text-[#FBBF24]" : "text-[#A1A1AA]"
                           }`}
                         >
-                          <span>{formatAgeMin(h.liveStatus.lastHeartbeatAt, nowMs)}</span>
+                          <span>
+                            {nowMs === null
+                              ? "--"
+                              : formatAgeMin(h.liveStatus.lastHeartbeatAt, nowMs)}
+                          </span>
                           {h.isStale && (
                             <span className="ml-1.5 rounded border border-[#D97706]/40 bg-[#D97706]/20 px-1.5 py-0.5 text-[9px] font-semibold text-[#FCD34D]">
                               STALE (&gt;30m)
@@ -343,7 +351,7 @@ export default function WallboardPage() {
                         <span>AVPU: {AVPU_LABELS[inc.triage.avpu]}</span>
                         <span className="inline-flex items-center gap-1 font-mono-data">
                           <Clock className="h-3 w-3 text-[#F87171]" strokeWidth={1.75} />
-                          {formatAgeMin(inc.createdAt, nowMs)}
+                          {nowMs === null ? "--" : formatAgeMin(inc.createdAt, nowMs)}
                         </span>
                       </div>
                       {inc.assignedHospitalName && (
